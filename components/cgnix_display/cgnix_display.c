@@ -156,7 +156,8 @@ esp_err_t cgnix_display_init(void)
     err=esp_lcd_new_panel_io_spi(SPI2_HOST,&io_config,&s_io);
     if(err!=ESP_OK) return err;
     const esp_lcd_panel_dev_config_t panel_config={
-        .reset_gpio_num=PIN_LCD_RST,\n        .rgb_ele_order=CGNIX_LCD_RGB_ORDER_BGR ? LCD_RGB_ELEMENT_ORDER_BGR : LCD_RGB_ELEMENT_ORDER_RGB,\n        .bits_per_pixel=16,
+        .reset_gpio_num=PIN_LCD_RST,
+        .rgb_ele_order=CGNIX_LCD_RGB_ORDER_BGR ? LCD_RGB_ELEMENT_ORDER_BGR : LCD_RGB_ELEMENT_ORDER_RGB,\n        .bits_per_pixel=16,
     };
     err=esp_lcd_new_panel_st7789(s_io,&panel_config,&s_panel);
     if(err!=ESP_OK) return err;
