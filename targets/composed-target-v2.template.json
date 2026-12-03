@@ -36,6 +36,9 @@
     "power": {
       "rails": {}
     },
-    "evidence": []
+    "evidence": [],
+    "revision": 1,
+    "soc_profile_revision": 1,
+    "board_profile_revision": 1
   }
 }
