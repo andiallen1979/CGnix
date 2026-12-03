@@ -97,6 +97,17 @@
           "evidence": "current tested module wiring"
         }
       }
+    },
+    "buses": {
+      "spi2": {
+        "type": "spi",
+        "controller": "SPI2",
+        "enabled": true,
+        "clock_hz": 10000000,
+        "mode": 0,
+        "role": "display",
+        "configuration_source": "components/cgnix_display/cgnix_display.c"
+      }
     }
   }
 }
