@@ -382,6 +382,19 @@ def resolve_profile_set(spec_path: Path) -> dict[str, Any]:
                 errors.append(f"add-on {instance}.{signal_name}: GPIO mapping exists while add-on is not present/connected")
                 continue
             bus_name = connection.get("bus")
+            role = str(spec_signal.get("role", ""))
+            expected_bus_type = None
+            if role.startswith("spi-") or role == "chip-select":
+                expected_bus_type = "spi"
+            elif role.startswith("i2c-"):
+                expected_bus_type = "i2c"
+            elif role.startswith("i2s-"):
+                expected_bus_type = "i2s"
+            if expected_bus_type and bus_name is None:
+                errors.append(
+                    f"add-on {instance}.{signal_name}: signal role {role!r} "
+                    f"must reference a configured {expected_bus_type} bus"
+                )
             if bus_name is not None:
                 if not isinstance(bus_name, str) or bus_name not in bus_profiles:
                     errors.append(
@@ -394,14 +407,6 @@ def resolve_profile_set(spec_path: Path) -> dict[str, Any]:
                         errors.append(
                             f"add-on {instance}.{signal_name}: references disabled bus {bus_name!r}"
                         )
-                    role = str(spec_signal.get("role", ""))
-                    expected_bus_type = None
-                    if role.startswith("spi-"):
-                        expected_bus_type = "spi"
-                    elif role.startswith("i2c-"):
-                        expected_bus_type = "i2c"
-                    elif role.startswith("i2s-"):
-                        expected_bus_type = "i2s"
                     if expected_bus_type and bus_cfg["type"] != expected_bus_type:
                         errors.append(
                             f"add-on {instance}.{signal_name}: signal role {role!r} "
