@@ -109,11 +109,11 @@ class ProfileResolutionTests(unittest.TestCase):
         with self.assertRaisesRegex(cgnix_profile.ProfileError, "outside module range"):
             cgnix_profile.resolve_profile_set(self.spec_path)
 
-    def test_selected_bus_instance_must_exist_in_soc_profile(self):
+    def test_signal_references_a_declared_target_bus(self):
         spec = self.read_spec()
         spec["target"]["addons"][0]["connections"]["sclk"]["bus"] = "spi9"
         self.write_spec(spec)
-        with self.assertRaisesRegex(cgnix_profile.ProfileError, "not listed in SoC"):
+        with self.assertRaisesRegex(cgnix_profile.ProfileError, "not declared in target.buses"):
             cgnix_profile.resolve_profile_set(self.spec_path)
 
     def test_resolve_writes_prebuild_manifest_and_report(self):
