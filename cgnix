@@ -59,6 +59,7 @@ case "$command_name" in
     ;;
   build)
     parse_spec "$@"; need python3
+    python3 "$TARGET_TOOL" validate --spec "$TARGET_SPEC"
     [ -d "$IDF_DIR/.git" ] || setup
     load_idf; cd "$ROOT"
     idf_target=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["target"]["soc"]["idf_target"])' "$TARGET_SPEC")
