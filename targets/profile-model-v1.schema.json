@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/andiallen1979/CGnix/blob/main/targets/profile-model-v1.schema.json",
+  "title": "CGNIX profile envelope",
+  "description": "Common envelope for versioned SoC, board and add-on profiles. Specialized semantic validation is also required.",
+  "type": "object",
+  "required": ["profile_schema", "profile_type", "id", "status"],
+  "properties": {
+    "profile_schema": {"const": 1},
+    "profile_type": {"enum": ["soc", "board", "addon"]},
+    "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9_-]*$"},
+    "status": {"type": "string", "minLength": 1},
+    "manufacturer": {"type": "string"},
+    "model": {"type": "string"},
+    "revision": {"type": "string"},
+    "source_documents": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["document"],
+        "properties": {
+          "document": {"type": "string"},
+          "revision": {"type": "string"},
+          "date": {"type": "string"},
+          "url": {"type": "string", "format": "uri"},
+          "fact_sheet": {"type": "string"}
+        },
+        "additionalProperties": false
+      }
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["subject", "class", "status"],
+        "properties": {
+          "subject": {"type": "string"},
+          "class": {"type": "string"},
+          "source": {"type": "string"},
+          "status": {"type": "string"},
+          "notes": {"type": "string"}
+        },
+        "additionalProperties": true
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"profile_type": {"const": "soc"}}},
+      "then": {"required": ["vendor", "part", "architecture", "idf_target", "constraints", "peripherals"]}
+    },
+    {
+      "if": {"properties": {"profile_type": {"const": "board"}}},
+      "then": {"required": ["manufacturer", "model", "pcb_revision", "soc_profile"]}
+    },
+    {
+      "if": {"properties": {"profile_type": {"const": "addon"}}},
+      "then": {"required": ["manufacturer", "model", "device", "requirements"]}
+    }
+  ],
+  "additionalProperties": true
+}
