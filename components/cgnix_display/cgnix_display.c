@@ -2,6 +2,9 @@
 #include <stdint.h>
 #include <string.h>
 #include "cgnix_display.h"
+#if __has_include("cgnix_board_config.h")
+#include "cgnix_board_config.h"
+#endif
 #include "esp_err.h"
 #include "esp_heap_caps.h"
 #include "driver/spi_master.h"
@@ -10,16 +13,28 @@
 #include "esp_lcd_panel_ops.h"
 #include "esp_lcd_panel_st7789.h"
 
-/* Verified YD-ESP32-23 / GMT020-02 wiring; see CONTEXTS/parts and QUIRKS. */
-#define PIN_LCD_SCLK 12
-#define PIN_LCD_MOSI 11
-#define PIN_LCD_CS 10
-#define PIN_LCD_DC 9
-#define PIN_LCD_RST 14
-#define LCD_WIDTH 240
-#define LCD_HEIGHT 320
-#define STRIPE_HEIGHT 40
-#define LCD_PCLK_HZ (10 * 1000 * 1000)
+/* Direct ESP-IDF builds retain the documented first-board defaults. */
+#ifndef CGNIX_PIN_LCD_SCLK
+#define CGNIX_PIN_LCD_SCLK 12
+#define CGNIX_PIN_LCD_MOSI 11
+#define CGNIX_PIN_LCD_CS 10
+#define CGNIX_PIN_LCD_DC 9
+#define CGNIX_PIN_LCD_RST 14
+#define CGNIX_LCD_WIDTH 240
+#define CGNIX_LCD_HEIGHT 320
+#define CGNIX_LCD_CLOCK_HZ 10000000
+#define CGNIX_LCD_DMA_STRIPE_LINES 40
+#endif
+
+#define PIN_LCD_SCLK CGNIX_PIN_LCD_SCLK
+#define PIN_LCD_MOSI CGNIX_PIN_LCD_MOSI
+#define PIN_LCD_CS CGNIX_PIN_LCD_CS
+#define PIN_LCD_DC CGNIX_PIN_LCD_DC
+#define PIN_LCD_RST CGNIX_PIN_LCD_RST
+#define LCD_WIDTH CGNIX_LCD_WIDTH
+#define LCD_HEIGHT CGNIX_LCD_HEIGHT
+#define STRIPE_HEIGHT CGNIX_LCD_DMA_STRIPE_LINES
+#define LCD_PCLK_HZ CGNIX_LCD_CLOCK_HZ
 #define CELL_W 6
 #define CELL_H 8
 #define BLACK 0x0000
