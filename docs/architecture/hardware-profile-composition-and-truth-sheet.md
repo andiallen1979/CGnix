@@ -329,3 +329,16 @@ A pin used by an optional external display, sensor or other add-on is **not** a 
 - conflicts between two selected add-ons are detected from their combined assignments.
 
 This distinction is reflected in the YD-ESP32-23 profile: its current GMT020-02-8P pin use is declared by the display add-on instance, while the board profile retains only board-integrated devices such as the GPIO48 RGB LED.
+
+
+## 17. Physical memory population versus build enablement
+
+The board profile records physical memory population when it is known from the exact module marking, schematic or other evidence. The composed target records the same expected physical capacity and interface type, then separately selects which memory support is enabled in the image.
+
+For PSRAM:
+- `present` describes physical hardware presence;
+- `size_mb` and `type` describe the physical memory;
+- `build_enable` controls whether the image enables PSRAM support;
+- `mode` and `frequency_mhz` describe the selected controller configuration when enabled.
+
+A board may physically contain PSRAM while a particular image deliberately does not use it. Such a build must not report the memory as physically absent. The resolver compares the target's physical expectation against the selected board profile, but does not claim that the memory was electrically detected or passed a runtime test.
