@@ -48,8 +48,8 @@ Flash and monitor using the serial device exposed by the board, for example:
 idf -p /dev/ttyACM0 flash monitor
 ```
 
-The project uses standard ESP-IDF CMake components and does not depend on Gentoo-specific tooling. `sdkconfig` is the supplied local configuration; `sdkconfig.defaults` records the target, flash and PSRAM defaults.
+The project uses standard ESP-IDF CMake components and does not depend on Gentoo-specific tooling. The generated local `sdkconfig` is intentionally ignored by Git; `sdkconfig.defaults` records the target, flash and PSRAM defaults.
 
 ## Scope and validation
 
-The source preserves the supplied project configuration and existing tested display pin assignments. The archive was not built against the user's local ESP-IDF installation here; compile validation must be performed in that environment. In particular, the USB Serial/JTAG REPL API must be available in the installed ESP-IDF release.
+The source preserves the supplied project configuration and existing tested display pin assignments. The supplied archive includes generated build output, but the repository import itself has not yet been independently rebuilt in this environment. Compile validation should be performed with ESP-IDF 6.1.1 before changing the known-good baseline.
