@@ -11,6 +11,7 @@ static cgnix_display_boot_state_t s_display_state=CGNIX_DISPLAY_BOOT_DISABLED;
 esp_err_t cgnix_init_run(void)
 {
     cgnix_console_init();
+    esp_log_set_vprintf(cgnix_console_log_vprintf);
     cgnix_console_write("CGNIX boot sequence starting...\n");
 #if CONFIG_CGNIX_DISPLAY_ENABLE
     esp_err_t err=cgnix_display_init();
