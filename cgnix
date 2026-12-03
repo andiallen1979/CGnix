@@ -50,7 +50,7 @@ check_idf_version() {
   [ -n "$IDF_CLI_KIND" ] || fail "ESP-IDF CLI not found for $IDF_DIR"
   if [ "$IDF_CLI_KIND" = gentoo ]; then
     version_output=$(idf --version 2>&1 || true)
-    printf '%s\\n' "$version_output" | grep -Fq "ESP-IDF $IDF_VERSION" ||
+    printf '%s\n' "$version_output" | grep -Fq "ESP-IDF $IDF_VERSION" ||
       fail "expected ESP-IDF $IDF_VERSION from Gentoo idf wrapper"
   else
     actual=$(git -C "$IDF_DIR" describe --tags --exact-match 2>/dev/null || true)
@@ -58,7 +58,7 @@ check_idf_version() {
       [ "$actual" = "$IDF_VERSION" ] || fail "expected ESP-IDF $IDF_VERSION (found $actual)"
     else
       version_output=$(python3 "$IDF_DIR/tools/idf.py" --version 2>&1 || true)
-      printf '%s\\n' "$version_output" | grep -Fq "ESP-IDF $IDF_VERSION" ||
+      printf '%s\n' "$version_output" | grep -Fq "ESP-IDF $IDF_VERSION" ||
         fail "expected ESP-IDF $IDF_VERSION (installed version could not be verified)"
     fi
   fi
