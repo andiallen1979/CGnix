@@ -154,13 +154,32 @@ def resolve_profile_set(spec_path: Path) -> dict[str, Any]:
     # the corresponding add-on signal, but not by an unrelated assignment.
     board_reservations: dict[int, list[str]] = {}
     pins_obj = board.get("pins", {})
-    for item in pins_obj.get("reservations", []) if isinstance(pins_obj, dict) else []:
+    reservations_list = pins_obj.get("reservations", []) if isinstance(pins_obj, dict) else []
+    if not isinstance(reservations_list, list):
+        errors.append("board.pins.reservations must be an array")
+        reservations_list = []
+    for index, item in enumerate(reservations_list):
         if not isinstance(item, dict):
+            errors.append(f"board.pins.reservations[{index}] must be an object")
             continue
         gpio = item.get("gpio")
-        if isinstance(gpio, int) and not isinstance(gpio, bool):
-            board_reservations.setdefault(gpio, []).append(str(item.get("signal", "unspecified")))
+        signal = item.get("signal")
+        if not isinstance(gpio, int) or isinstance(gpio, bool):
+            errors.append(f"board.pins.reservations[{index}].gpio must be an integer")
+            continue
+        if not _in_ranges(gpio, bonded_ranges):
+            errors.append(f"board reservation {signal!r} uses non-bonded GPIO{gpio}")
+        if not isinstance(signal, str) or not signal:
+            errors.append(f"board.pins.reservations[{index}].signal must be a non-empty string")
+            continue
+        board_reservations.setdefault(gpio, []).append(signal)
+    for gpio, owners in board_reservations.items():
+        if len(owners) > 1:
+            errors.append(f"board profile reserves GPIO{gpio} more than once: {', '.join(owners)}")
     board_devices = pins_obj.get("board_devices", []) if isinstance(pins_obj, dict) else []
+    if not isinstance(board_devices, list):
+        errors.append("board.pins.board_devices must be an array")
+        board_devices = []
 
     assignments: dict[int, list[dict[str, str]]] = {}
     resolved_devices = []
@@ -180,14 +199,26 @@ def resolve_profile_set(spec_path: Path) -> dict[str, Any]:
             signal.get("name") for signal in signals
             if isinstance(signal, dict) and signal.get("required", True)
         }
-        present = bool(entry.get("present", True))
-        connected = bool(entry.get("connected", bool(connections)))
+        present = entry.get("present", True)
+        connected = entry.get("connected", bool(connections))
+        if not isinstance(present, bool):
+            errors.append(f"add-on {instance}.present must be true or false")
+            present = False
+        if not isinstance(connected, bool):
+            errors.append(f"add-on {instance}.connected must be true or false")
+            connected = False
         driver_cfg = entry.get("driver", {})
         if not isinstance(driver_cfg, dict):
             errors.append(f"add-on {instance}.driver must be an object")
             driver_cfg = {}
-        driver_build = bool(driver_cfg.get("build", False))
-        boot_enable = bool(driver_cfg.get("boot_enable", False))
+        driver_build = driver_cfg.get("build", False)
+        boot_enable = driver_cfg.get("boot_enable", False)
+        if not isinstance(driver_build, bool):
+            errors.append(f"add-on {instance}.driver.build must be true or false")
+            driver_build = False
+        if not isinstance(boot_enable, bool):
+            errors.append(f"add-on {instance}.driver.boot_enable must be true or false")
+            boot_enable = False
         if driver_build and not present:
             errors.append(f"add-on {instance}: driver cannot be built for a device declared physically absent")
         if boot_enable and not driver_build:
@@ -299,7 +330,9 @@ def resolve_profile_set(spec_path: Path) -> dict[str, Any]:
             "connected_or_wired": connected,
             "driver_build_requested": driver_build,
             "boot_enable_requested": boot_enable,
-            "runtime_state": "not-available-before-boot",
+            "found_state": "not-probed",
+            "comparison_result": "not-probed",
+            "runtime_state": "not-started",
             "connections": connections,
             "evidence_status": addon.get("status"),
             "driver_implementation": addon_driver.get("implementation") if isinstance(addon_driver, dict) else None,
@@ -315,20 +348,42 @@ def resolve_profile_set(spec_path: Path) -> dict[str, Any]:
                     f"GPIO{gpio} has conflicting assignments: " + ", ".join(owner["owner"] for owner in owners)
                 )
 
-    # Check board-resident devices against all add-on GPIO claims.
-    for device in board_devices:
+    # Board-integrated devices are expected inventory entries too. Their
+    # evidence maturity is retained and no runtime presence is asserted here.
+    resolved_board_devices = []
+    board_device_gpios: dict[int, str] = {}
+    for index, device in enumerate(board_devices):
         if not isinstance(device, dict):
+            errors.append(f"board.pins.board_devices[{index}] must be an object")
             continue
         gpio = device.get("gpio")
-        if not isinstance(gpio, int):
-            continue
-        if not _in_ranges(gpio, bonded_ranges):
-            errors.append(f"board device {device.get('id', 'unknown')} uses non-bonded GPIO{gpio}")
-        for owner in assignments.get(gpio, []):
-            errors.append(
-                f"GPIO{gpio} is assigned to board device {device.get('id', 'unknown')} "
-                f"and add-on signal {owner['owner']}"
-            )
+        device_id = str(device.get("id", f"board-device-{index}"))
+        if gpio is not None:
+            if not isinstance(gpio, int) or isinstance(gpio, bool):
+                errors.append(f"board device {device_id} GPIO must be an integer")
+                continue
+            if not _in_ranges(gpio, bonded_ranges):
+                errors.append(f"board device {device_id} uses non-bonded GPIO{gpio}")
+            previous = board_device_gpios.get(gpio)
+            if previous:
+                errors.append(f"board devices {previous} and {device_id} both claim GPIO{gpio}")
+            board_device_gpios[gpio] = device_id
+            for owner in assignments.get(gpio, []):
+                errors.append(
+                    f"GPIO{gpio} is assigned to board device {device_id} "
+                    f"and add-on signal {owner['owner']}"
+                )
+        resolved_board_devices.append({
+            "instance": device_id,
+            "device_type": device.get("type"),
+            "gpio": gpio,
+            "expected_from_board_profile": True,
+            "evidence_status": device.get("evidence_status", "unspecified"),
+            "found_state": "not-probed",
+            "comparison_result": "not-probed",
+            "runtime_state": "not-started",
+            "quirks_reference": device.get("quirks_reference"),
+        })
 
     memory = target.get("memory")
     console = target.get("console")
@@ -355,10 +410,10 @@ def resolve_profile_set(spec_path: Path) -> dict[str, Any]:
     # Conditional memory-pin cautions. The ESP32-S3 docs identify GPIO26-32
     # with SPI0/1 memory use and GPIO33-37 with octal memory wiring. We do not
     # hard-block these without a module-specific pin map, but disclose them.
-    memory_pins = set(range(26, 33))
+    memory_pins = set(gpio_constraints.get("spi0_flash_psram_caution_pins", []))
     psram = memory.get("psram", {}) if isinstance(memory, dict) else {}
     if isinstance(psram, dict) and psram.get("present") and str(psram.get("mode", "")).lower() == "oct":
-        memory_pins.update(range(33, 38))
+        memory_pins.update(gpio_constraints.get("octal_flash_psram_caution_pins", []))
     for gpio in sorted(memory_pins.intersection(assignments)):
         warnings.append(
             f"GPIO{gpio} is associated with ESP32-S3 SPI0/1 flash/PSRAM routing; "
@@ -407,7 +462,7 @@ def resolve_profile_set(spec_path: Path) -> dict[str, Any]:
                 "module_marking": board.get("module_marking"),
                 "usb": board.get("usb", {}),
                 "power": board.get("power", {}),
-                "board_devices": board_devices,
+                "board_devices": resolved_board_devices,
             },
             "memory": memory,
             "console": console,
@@ -416,6 +471,7 @@ def resolve_profile_set(spec_path: Path) -> dict[str, Any]:
                 for gpio, owners in sorted(assignments.items())
             ],
             "devices": resolved_devices,
+            "board_integrated_devices": resolved_board_devices,
             "build_features": features,
         },
         "validation": {
