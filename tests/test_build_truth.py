@@ -126,5 +126,28 @@ class BuildTruthTests(unittest.TestCase):
         self.assertIn(manifest["truth_sheet_sha256"], header)
 
 
+    def test_build_identity_changes_with_source_revision(self):
+        resolved = self.resolve()
+        sdkconfig = self.write_sdkconfig()
+        first = cgnix_build_truth.attest(resolved, sdkconfig, "v6.1.1", "revision-a")
+        second = cgnix_build_truth.attest(resolved, sdkconfig, "v6.1.1", "revision-b")
+        self.assertNotEqual(
+            first["build_attestation"]["build_identity_sha256"],
+            second["build_attestation"]["build_identity_sha256"],
+        )
+
+    def test_attestor_rejects_non_profile_resolution_input(self):
+        resolved = self.resolve()
+        resolved["manifest_status"] = "sdkconfig-attested-pre-build"
+        with self.assertRaisesRegex(cgnix_build_truth.TruthError, "not a CGNIX pre-build"):
+            cgnix_build_truth.attest(resolved, self.write_sdkconfig())
+
+    def test_truth_sheet_hash_scope_is_explicit(self):
+        resolved = self.resolve()
+        manifest = cgnix_build_truth.attest(resolved, self.write_sdkconfig())
+        self.assertIn("canonical UTF-8 JSON", manifest["truth_sheet_hash_scope"])
+        self.assertIn("before adding truth_sheet_sha256", manifest["truth_sheet_hash_scope"])
+
+
 if __name__ == "__main__":
     unittest.main()
