@@ -54,6 +54,12 @@ def attest(
 ) -> dict[str, Any]:
     values, sdkconfig_hash = parse_sdkconfig(sdkconfig_path)
     manifest = copy.deepcopy(resolved)
+    if manifest.get("manifest_status") != "pre-build-profile-resolution-only":
+        raise TruthError("resolved input is not a CGNIX pre-build profile-resolution manifest")
+    if manifest.get("validation", {}).get("errors"):
+        raise TruthError("resolved input contains profile validation errors")
+    if not manifest.get("source_spec", {}).get("sha256"):
+        raise TruthError("resolved input has no composed target specification hash")
     errors: list[str] = []
     checks: list[dict[str, str]] = []
     warnings: list[str] = []
@@ -133,6 +139,7 @@ def attest(
         "target_id": target_id,
         "source_spec_sha256": manifest.get("source_spec", {}).get("sha256"),
         "profile_hashes": manifest.get("validation", {}).get("profile_hashes"),
+        "resolver_version": manifest.get("generator_version"),
         "sdkconfig_sha256": sdkconfig_hash,
         "idf_target": idf_target,
         "idf_version": idf_version,
@@ -148,13 +155,17 @@ def attest(
         "status": "failed" if errors else "configuration-matched",
         "idf_version": idf_version,
         "idf_target": idf_target,
-        "sdkconfig_path": str(sdkconfig_path),
+        "sdkconfig_filename": sdkconfig_path.name,
         "sdkconfig_sha256": sdkconfig_hash,
         "settings_checked": checks,
         "errors": errors,
         "warnings": warnings,
         "driver_link_status": "not-proven-by-sdkconfig",
     }
+    manifest["truth_sheet_hash_scope"] = (
+        "SHA256 of canonical UTF-8 JSON with sorted keys and compact separators, "
+        "computed before adding truth_sheet_sha256 and build_attestation.truth_sheet_sha256"
+    )
     canonical = json.dumps(manifest, sort_keys=True, separators=(",", ":"), ensure_ascii=True)
     manifest["truth_sheet_sha256"] = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
     manifest["build_attestation"]["truth_sheet_sha256"] = manifest["truth_sheet_sha256"]
