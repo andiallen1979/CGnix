@@ -15,6 +15,8 @@ A composed build target selects one SoC profile, one board profile and zero or m
 - `boards/yd-esp32-23.json` — YD-ESP32-23 board variant.
 - `addons/gmt020-02-8p.json` — GMT020-02-8P display add-on.
 - `yd-esp32-23.profile.json` — composed profile-model draft for the current YD board/display combination.
+- `profile-model-v1.schema.json` — shared SoC/board/add-on profile envelope schema.
+- `composed-target-v2.schema.json` — schema for the selected composed target.
 - `yd-esp32-23.json` — legacy inline target still consumed by the current generator.
 
 The old `modules/gmt020-02-8p.json` is retained as the initial module-profile draft for history; the canonical add-on location is now `addons/`.
