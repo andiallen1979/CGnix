@@ -14,7 +14,7 @@ A composed build target selects one SoC profile, one board profile and zero or m
 - `soc/esp32s31.json` — research-only future SoC profile; not a supported CGNIX build target.
 - `boards/yd-esp32-23.json` — YD-ESP32-23 board variant.
 - `addons/gmt020-02-8p.json` — GMT020-02-8P display add-on.
-- `yd-esp32-23.profile.json` — composed profile-model draft for the current YD board/display combination.
+- `yd-esp32-23.profile.json` — composed profile for the YD board with the display add-on and SPI2 configuration.\n- `yd-esp32-23-headless.profile.json` — headless variant with no add-ons or configured buses.\n- `composed-target-v2.template.json` — starting point for a new composed target.
 - `profile-model-v1.schema.json` — shared SoC/board/add-on profile envelope schema.
 - `composed-target-v2.schema.json` — schema for the selected composed target.
 - `yd-esp32-23.json` — legacy inline target still consumed by the current generator.
@@ -23,7 +23,7 @@ The old `modules/gmt020-02-8p.json` is retained as the initial module-profile dr
 
 ## Implementation status
 
-The stdlib-only profile resolver at `tools/cgnix_profile.py` now resolves the SoC, board and add-on references and performs an initial semantic validation pass. It checks profile consistency, required connections, power-rail compatibility, GPIO bonding and reservations, duplicate pin claims, peripheral bus references, and board-resident pin conflicts. It emits a pre-build hardware manifest/report and keeps requested driver inclusion distinct from compiled state.
+The stdlib-only profile resolver at `tools/cgnix_profile.py` now resolves the SoC, board and add-on references and performs an initial semantic validation pass. It checks profile consistency, required connections, power-rail compatibility, GPIO bonding and reservations, duplicate pin claims, explicit bus/controller instances and configurations, peripheral signal-to-bus compatibility, and board-resident pin conflicts. It emits a pre-build hardware manifest/report and keeps requested driver inclusion distinct from compiled state.
 
 The resolver is not yet the production build input. The legacy generator still consumes `yd-esp32-23.json`. Do not switch the firmware build over until the profile model has complete target-schema validation, broader electrical/peripheral-route coverage, profile-to-sdkconfig integration, and reconciliation against the actual build configuration.
 
@@ -51,3 +51,10 @@ python -m unittest discover -s tests -v
 ```
 
 The resolver output is a pre-build profile-resolution preview. Runtime devices are marked `not-probed`; successful validation does not assert electrical verification, driver compilation, or hardware initialization.
+
+
+## Explicit bus configuration
+
+A bus belongs to the composed target, not to an individual device profile. For example, the YD display target defines SPI2 once with the current tested controller, 10 MHz clock and SPI mode 0. Add-on signal connections refer to `spi2`; the resolver verifies the controller is declared by the selected SoC profile and that interface signal roles match the bus type. Signal pin assignments remain target-specific.
+
+This is the beginning of shared-bus modeling. Chip-select lines remain device-specific; subsequent work must describe bus signal nets and multi-device sharing explicitly before claiming complete electrical/topology validation.
