@@ -11,7 +11,6 @@
       {
         "profile": "addons/gmt020-02-8p.json",
         "instance": "display0",
-        "enabled": true,
         "connections": {
           "sclk": {
             "bus": "spi2",
@@ -47,7 +46,9 @@
         "driver": {
           "build": true,
           "boot_enable": true
-        }
+        },
+        "present": true,
+        "connected": true
       }
     ],
     "memory": {
@@ -84,6 +85,18 @@
         "source": "CONTEXTS/parts/yd-esp32-23.md; CONTEXTS/parts/gmt020-02-display.md",
         "status": "profile-composition-draft; legacy inline target remains current generator input"
       }
-    ]
+    ],
+    "power": {
+      "rails": {
+        "3v3": {
+          "voltage_v": 3.3,
+          "evidence": "CONTEXTS/parts/yd-esp32-23.md; current tested module wiring"
+        },
+        "gnd": {
+          "role": "ground",
+          "evidence": "current tested module wiring"
+        }
+      }
+    }
   }
 }
