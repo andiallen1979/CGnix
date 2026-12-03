@@ -1,78 +1,63 @@
 #!/bin/sh
 set -eu
-
-# CGNIX bootstrap/build entry point. ESP-IDF is pinned to v6.1.1.
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
-IDF_VERSION="v6.1.1"
+IDF_VERSION=v6.1.1
 TOOLS_ROOT="${CGNIX_TOOLS_ROOT:-$HOME/.cache/cgnix}"
 IDF_DIR="${IDF_PATH:-$TOOLS_ROOT/esp-idf-$IDF_VERSION}"
 DEFAULT_SPEC="$ROOT/targets/yd-esp32-23.json"
 TARGET_SPEC="${CGNIX_TARGET_SPEC:-$DEFAULT_SPEC}"
 TARGET_TOOL="$ROOT/tools/cgnix-target.py"
 
-usage() {
-    cat <<'EOF'
+usage() { cat <<'EOF'
 Usage: ./cgnix <setup|targets|spec|configure|build|clean|menuconfig>
-
-  setup                  Obtain ESP-IDF v6.1.1 and install the toolchain
-  targets list           List available target specifications
+  setup                  Install pinned ESP-IDF v6.1.1
+  targets list           List target specification files
   spec validate --spec FILE
-                         Validate a hardware target specification
-  configure [--spec FILE]
-                         Generate ESP-IDF defaults and board capability files
-  build [--spec FILE]    Configure if needed, then build the selected target
+  configure [--spec FILE] Generate target-derived configuration
+  build [--spec FILE]    Configure and build selected target
   clean                  Remove generated build output
-  menuconfig             Open ESP-IDF project configuration
-
-Environment: CGNIX_TOOLS_ROOT, CGNIX_TARGET_SPEC, IDF_PATH
+  menuconfig             Open ESP-IDF menuconfig
 EOF
 }
-
 fail() { printf 'cgnix: %s\n' "$*" >&2; exit 1; }
-need() { command -v "$1" >/dev/null 2>&1 || fail "required host command not found: $1"; }
-
+need() { command -v "$1" >/dev/null 2>&1 || fail "required command not found: $1"; }
 check_idf_version() {
-    [ -f "$IDF_DIR/tools/idf.py" ] || fail "ESP-IDF not found at $IDF_DIR; run ./cgnix setup"
-    actual=$(git -C "$IDF_DIR" describe --tags --exact-match 2>/dev/null || true)
-    [ "$actual" = "$IDF_VERSION" ] || fail "expected ESP-IDF $IDF_VERSION at $IDF_DIR (found ${actual:-an untagged checkout})"
+  [ -f "$IDF_DIR/tools/idf.py" ] || fail "ESP-IDF not found at $IDF_DIR; run ./cgnix setup"
+  actual=$(git -C "$IDF_DIR" describe --tags --exact-match 2>/dev/null || true)
+  [ "$actual" = "$IDF_VERSION" ] || fail "expected ESP-IDF $IDF_VERSION (found ${actual:-untagged checkout})"
 }
-
 setup() {
-    need git; need python3; need cmake; need ninja
-    mkdir -p "$TOOLS_ROOT"
-    if [ ! -d "$IDF_DIR/.git" ]; then
-        [ -z "${IDF_PATH:-}" ] || fail "IDF_PATH is set but is not a Git checkout: $IDF_DIR"
-        git clone --branch "$IDF_VERSION" --recursive https://github.com/espressif/esp-idf.git "$IDF_DIR"
-    fi
-    check_idf_version
-    (cd "$IDF_DIR" && ./install.sh esp32s3)
-    printf 'Setup complete. Run ./cgnix configure then ./cgnix build\n'
+  need git; need python3; need cmake; need ninja; mkdir -p "$TOOLS_ROOT"
+  if [ ! -d "$IDF_DIR/.git" ]; then
+    [ -z "${IDF_PATH:-}" ] || fail "IDF_PATH is not a Git checkout: $IDF_DIR"
+    git clone --branch "$IDF_VERSION" --recursive https://github.com/espressif/esp-idf.git "$IDF_DIR"
+  fi
+  check_idf_version
+  (cd "$IDF_DIR" && ./install.sh esp32s3)
 }
-
 load_idf() { check_idf_version; . "$IDF_DIR/export.sh" >/dev/null; }
-
 parse_spec() {
-    if [ "${1:-}" = "--spec" ]; then
-        [ "$#" -ge 2 ] || fail "--spec requires a file"
-        TARGET_SPEC=$2; shift 2
-    fi
-    [ "$#" -eq 0 ] || fail "unexpected arguments: $*"
+  if [ "${1:-}" = "--spec" ]; then [ "$#" -ge 2 ] || fail "--spec requires a file"; TARGET_SPEC=$2; shift 2; fi
+  [ "$#" -eq 0 ] || fail "unexpected arguments: $*"
 }
-
 [ "$#" -ge 1 ] || { usage; exit 2; }
 command_name=$1; shift
 case "$command_name" in
   setup) setup ;;
   targets)
-    [ "${1:-}" = "list" ] || fail "usage: ./cgnix targets list"
+    [ "${1:-}" = list ] || fail "usage: ./cgnix targets list"
     for file in "$ROOT"/targets/*.json; do [ -f "$file" ] && printf '%s\n' "$file"; done
     ;;
   spec)
-    [ "${1:-}" = "validate" ] || fail "usage: ./cgnix spec validate --spec FILE"
-    shift; [ "${1:-}" = "--spec" ] && [ "$#" -ge 2 ] || fail "spec validate requires --spec FILE"
+    [ "${1:-}" = validate ] || fail "usage: ./cgnix spec validate --spec FILE"
+    shift; [ "${1:-}" = --spec ] && [ "$#" -ge 2 ] || fail "spec validate requires --spec FILE"
     need python3; python3 "$TARGET_TOOL" validate --spec "$2"
     ;;
   configure)
+    parse_spec "$@"; need python3
+    python3 "$TARGET_TOOL" configure --spec "$TARGET_SPEC"
+    ;;
+  build)
     parse_spec "$@"; need python3
     [ -d "$IDF_DIR/.git" ] || setup
     load_idf; cd "$ROOT"
@@ -80,20 +65,15 @@ case "$command_name" in
     mkdir -p "$ROOT/.cgnix"
     previous_target=$(cat "$ROOT/.cgnix/last-idf-target" 2>/dev/null || true)
     if [ "$previous_target" != "$idf_target" ]; then
-        idf.py set-target "$idf_target"
-        printf "%s\n" "$idf_target" > "$ROOT/.cgnix/last-idf-target"
+      idf.py set-target "$idf_target"
+      printf '%s\n' "$idf_target" > "$ROOT/.cgnix/last-idf-target"
     fi
     python3 "$TARGET_TOOL" configure --spec "$TARGET_SPEC"
     idf.py reconfigure
     idf.py build
-    load_idf; cd "$ROOT"
-    idf_target=$(cat "$ROOT/build/generated/idf-target.txt")
-    idf.py set-target "$idf_target"
-    idf.py reconfigure
-    idf.py build
     ;;
-  clean) rm -rf "$ROOT/build" ;;
-  menuconfig) load_idf; cd "$ROOT"; idf.py menuconfig "$@" ;;
+  clean) rm -rf "$ROOT/build" "$ROOT/.cgnix/last-idf-target" ;;
+  menuconfig) load_idf; cd "$ROOT"; idf.py menuconfig ;;
   -h|--help|help) usage ;;
   *) usage >&2; fail "unknown command: $command_name" ;;
 esac
