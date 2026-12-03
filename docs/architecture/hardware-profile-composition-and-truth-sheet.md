@@ -79,7 +79,7 @@ Composition is explicit and deterministic:
 1. SoC profile defines silicon facts and hard restrictions.
 2. Board profile adds board wiring and may reserve or constrain SoC pins.
 3. Add-on profiles define external device requirements and signal contracts.
-4. The composed target binds add-on signals to board connectors/nets and SoC resources, then selects build options.
+4. The composed target binds add-on signals to board connectors/nets and SoC resources, declares bus instances/configuration once, and then selects build options.
 5. Explicit overrides are allowed only with a recorded reason, evidence and provenance.
 
 A lower layer cannot weaken a higher layer's hard silicon restrictions. A board cannot make an input-only or reserved SoC pin output-capable. A module cannot silently claim a GPIO already reserved by the board. Duplicate exclusive pin assignments, incompatible voltage domains and unsupported routes must fail validation.
@@ -305,3 +305,14 @@ The hardware catalog has exactly three reusable hardware profile classes:
 A **composed build target** selects one profile from each applicable class and binds their interfaces. It is a build selection/instance, not a fourth reusable hardware layer.
 
 Board-integrated devices (for example, the YD-ESP32-23 RGB LED and CH343P USB-UART bridge) belong to the board profile. A separately attached display, sensor board, codec board or storage module belongs to the add-on catalog.
+
+
+## 15. Bus instances are composed-target resources
+
+A bus controller is declared once in the composed target, not repeated as independent configuration on every add-on. Each configured bus has a stable target-local identifier, bus type, SoC controller instance, enablement and the settings relevant to that bus type. Devices reference the bus identifier from their signal connections.
+
+For the current display target, `spi2` resolves to SoC controller `SPI2`, enabled at 10 MHz and SPI mode 0, matching the existing display driver source. The profile resolver checks that the controller exists in the selected SoC profile and that device signal roles match the declared bus type.
+
+Chip-select, data/command, reset, power and other device-specific signals remain in the add-on connection map. A bus controller declaration does not imply every device on it has been detected or initialized.
+
+This first pass does not yet model complete physical bus nets, all possible shared-bus electrical constraints, chip-select polarity/timing for every device, or the full GPIO-matrix route table. Shared bus signal assignments and connector wiring remain an area for further refinement.
