@@ -117,7 +117,7 @@
         "configuration_source": "components/cgnix_display/cgnix_display.c"
       }
     },
-    "revision": 1,
+    "revision": 2,
     "soc_profile_revision": 1,
     "board_profile_revision": 1
   }
