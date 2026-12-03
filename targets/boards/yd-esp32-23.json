@@ -82,5 +82,21 @@
       "class": "upstream-board-source-reported",
       "status": "not-verified-on-CGNIX-unit"
     }
-  ]
+  ],
+  "memory_population": {
+    "module_marking": "ESP32-S3-N16R8",
+    "flash": {
+      "present": true,
+      "size_mb": 16,
+      "designation": "N16",
+      "evidence_status": "module-marking-and-existing-build-baseline"
+    },
+    "psram": {
+      "present": true,
+      "size_mb": 8,
+      "type": "octal",
+      "designation": "R8",
+      "evidence_status": "module-marking-and-existing-build-baseline"
+    }
+  }
 }
