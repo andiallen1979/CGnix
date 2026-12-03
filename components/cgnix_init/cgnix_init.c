@@ -1,3 +1,4 @@
+#include "sdkconfig.h"
 #include "cgnix_init.h"
 #include "cgnix_console.h"
 #include "cgnix_display.h"
