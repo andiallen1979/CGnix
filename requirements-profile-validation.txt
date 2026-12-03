@@ -1,0 +1,2 @@
+# CI-only dependency for validating versioned CGNIX profile schemas and instances.
+jsonschema>=4.21,<5
