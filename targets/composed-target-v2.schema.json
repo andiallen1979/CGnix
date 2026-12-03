@@ -236,7 +236,8 @@
             "type": "object",
             "required": [
               "type",
-              "controller"
+              "controller",
+              "enabled"
             ],
             "properties": {
               "type": {
