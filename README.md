@@ -32,7 +32,7 @@ The current firmware milestone is ESP-IDF / FreeRTOS startup, a USB Serial/JTAG 
 | VCC | 3.3 V |
 | GND | GND |
 
-The current board-profile ST7789 backend uses SPI2, 10 MHz, RGB565, RGB element order, color inversion enabled, 240x320 geometry, and 40-line DMA stripes. A compact 6x8 text renderer presents 40 columns by 40 rows. The display backend can be excluded at build time with `CONFIG_CGNIX_DISPLAY_ENABLE=n`; a failed optional display initialization does not stop USB console startup. The display is cleared to black during startup. Since BL is hard-wired, firmware can blank the pixels but cannot physically switch off the backlight.
+The current board-profile ST7789 backend uses SPI2, 10 MHz, RGB565, RGB element order, color inversion enabled, 240x320 geometry, and 40-line DMA stripes. A compact 6x8 text renderer presents 40 columns by 40 rows. The display driver can be excluded from the image with `display.build: false`; `display.boot_enable` independently controls startup initialization. A failed optional display initialization does not stop USB console startup. The display is cleared to black during startup. Since BL is hard-wired, firmware can blank the pixels but cannot physically switch off the backlight.
 
 ### Console
 
@@ -96,7 +96,7 @@ Flash and monitor using the serial device exposed by the board, for example:
 idf -p /dev/ttyACM0 flash monitor
 ```
 
-The project uses standard ESP-IDF CMake components and does not depend on Gentoo-specific tooling. The generated local `sdkconfig` is intentionally ignored by Git; `sdkconfig.defaults` records target, flash and PSRAM defaults.
+The project uses standard ESP-IDF CMake components and does not depend on Gentoo-specific tooling. The generated per-specification `sdkconfig` is intentionally ignored by Git. Target-dependent flash, PSRAM, display and SoC defaults are generated from the selected target JSON.
 
 ## Context and hardware discipline
 
