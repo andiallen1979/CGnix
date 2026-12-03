@@ -473,6 +473,7 @@ def resolve_profile_set(spec_path: Path) -> dict[str, Any]:
             "profile_id": addon.get("id"),
             "profile_type": "addon",
             "device": device,
+            "display_configuration": device.get("display", {}),
             "physical_presence": present,
             "connected_or_wired": connected,
             "driver_build_requested": driver_build,
@@ -683,7 +684,6 @@ def resolve_profile_set(spec_path: Path) -> dict[str, Any]:
             ],
             "build_features": features,
         },
-        "_resolved_addons": resolved_addons,
         "validation": {
             "errors": [],
             "warnings": sorted(set(warnings)),
@@ -709,11 +709,7 @@ def _build_inputs(manifest: dict[str, Any]) -> dict[str, Any]:
     display = None
     if display_devices:
         device = display_devices[0]
-        profile = next(
-            item for item in manifest["_resolved_addons"]
-            if item["instance"] == device["instance"]
-        )
-        display_cfg = profile["profile"].get("device", {}).get("display")
+        display_cfg = device.get("display_configuration")
         if not isinstance(display_cfg, dict):
             raise ProfileError(
                 f"display add-on {device['instance']} must declare device.display build settings"
