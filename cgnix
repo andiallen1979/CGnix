@@ -1,0 +1,102 @@
+#!/bin/sh
+set -eu
+
+# CGNIX bootstrap/build entry point.
+# Pinned SDK release: ESP-IDF v6.1.1.
+ROOT=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+IDF_VERSION="v6.1.1"
+TOOLS_ROOT="${CGNIX_TOOLS_ROOT:-$HOME/.cache/cgnix}"
+IDF_DIR="${IDF_PATH:-$TOOLS_ROOT/esp-idf-$IDF_VERSION}"
+TARGET="esp32s3"
+
+usage() {
+    cat <<'EOF'
+Usage: ./cgnix <setup|build|clean|menuconfig>
+
+  setup       Obtain ESP-IDF v6.1.1 and install the ESP32-S3 toolchain
+  build       Set the target and build CGNIX firmware
+  clean       Remove generated build output
+  menuconfig  Open ESP-IDF project configuration
+
+Environment:
+  CGNIX_TOOLS_ROOT  Override the directory used for the pinned ESP-IDF checkout
+  IDF_PATH          Use an existing ESP-IDF checkout (must be v6.1.1)
+EOF
+}
+
+fail() {
+    printf 'cgnix: %s\n' "$*" >&2
+    exit 1
+}
+
+need() {
+    command -v "$1" >/dev/null 2>&1 || fail "required host command not found: $1"
+}
+
+check_idf_version() {
+    [ -f "$IDF_DIR/tools/idf.py" ] || fail "ESP-IDF not found at $IDF_DIR; run ./cgnix setup"
+    actual=$(git -C "$IDF_DIR" describe --tags --exact-match 2>/dev/null || true)
+    [ "$actual" = "$IDF_VERSION" ] || fail "expected ESP-IDF $IDF_VERSION at $IDF_DIR (found ${actual:-an untagged checkout})"
+}
+
+setup() {
+    need git
+    need python3
+    need cmake
+    need ninja
+
+    mkdir -p "$TOOLS_ROOT"
+
+    if [ ! -d "$IDF_DIR/.git" ]; then
+        [ -z "${IDF_PATH:-}" ] || fail "IDF_PATH is set but does not point to a Git checkout: $IDF_DIR"
+        printf 'Cloning ESP-IDF %s...\n' "$IDF_VERSION"
+        git clone --branch "$IDF_VERSION" --recursive \
+            https://github.com/espressif/esp-idf.git "$IDF_DIR"
+    fi
+
+    check_idf_version
+
+    printf 'Installing ESP-IDF tools for %s...\n' "$TARGET"
+    (cd "$IDF_DIR" && ./install.sh "$TARGET")
+    printf '\nSetup complete. Run ./cgnix build\n'
+}
+
+load_idf() {
+    check_idf_version
+    # shellcheck disable=SC1090
+    . "$IDF_DIR/export.sh" >/dev/null
+}
+
+[ "$#" -ge 1 ] || { usage; exit 2; }
+command_name=$1
+shift
+
+case "$command_name" in
+    setup)
+        setup
+        ;;
+    build)
+        if [ ! -d "$IDF_DIR/.git" ]; then
+            setup
+        fi
+        load_idf
+        cd "$ROOT"
+        idf.py set-target "$TARGET"
+        idf.py build "$@"
+        ;;
+    clean)
+        rm -rf "$ROOT/build"
+        ;;
+    menuconfig)
+        load_idf
+        cd "$ROOT"
+        idf.py menuconfig "$@"
+        ;;
+    -h|--help|help)
+        usage
+        ;;
+    *)
+        usage >&2
+        fail "unknown command: $command_name"
+        ;;
+esac
