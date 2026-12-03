@@ -1,0 +1,69 @@
+{
+  "profile_schema": 1,
+  "profile_type": "soc",
+  "id": "esp32s3",
+  "vendor": "Espressif",
+  "part": "ESP32-S3",
+  "architecture": "Xtensa LX7",
+  "idf_target": "esp32s3",
+  "status": "research-profile-draft",
+  "capability_groups": [
+    "gpio",
+    "spi",
+    "i2c",
+    "uart",
+    "i2s",
+    "usb",
+    "wifi",
+    "bluetooth-le",
+    "rmt",
+    "ledc",
+    "adc",
+    "touch",
+    "timers",
+    "dma"
+  ],
+  "constraints": {
+    "gpio": {
+      "valid_range": [0, 48],
+      "notes": "This is a candidate SoC-level range, not a statement that every GPIO is bonded out, free, or usable for every signal. Populate per-pin restrictions and mux capabilities from the exact ESP32-S3 datasheet/TRM before enabling strict validation.",
+      "pin_details_status": "incomplete"
+    },
+    "board_reserved_pins": [],
+    "strapping_pins_status": "requires-authoritative-pin-table"
+  },
+  "memory": {
+    "internal_sram": {
+      "status": "requires-authoritative-source-entry"
+    },
+    "flash": {
+      "external_or_module_dependent": true
+    },
+    "psram": {
+      "external_or_module_dependent": true
+    }
+  },
+  "peripherals": {
+    "spi": {"instances": ["SPI2", "SPI3"], "status": "validate-against-TRM"},
+    "i2c": {"instances": ["I2C0", "I2C1"], "status": "validate-against-TRM"},
+    "uart": {"status": "populate-from-TRM"},
+    "i2s": {"instances": ["I2S0", "I2S1"], "status": "research-note-and-TRM-review-required"},
+    "usb": {"status": "separate-USB-Serial-JTAG-and-OTG-capabilities"},
+    "wifi": {"status": "integrated-radio"},
+    "bluetooth_le": {"status": "integrated-radio"}
+  },
+  "evidence": [
+    {
+      "subject": "SoC capabilities and GPIO mux restrictions",
+      "class": "manufacturer-documented-required",
+      "source": "Espressif ESP32-S3 datasheet and technical reference manual",
+      "status": "profile-incomplete-do-not-use-as-final-electrical-validator"
+    },
+    {
+      "subject": "I2S controller examples and peripheral registration patterns",
+      "class": "upstream-OS-research",
+      "source": "docs/research/esp32s3-i2s-nuttx.md",
+      "status": "research-only"
+    }
+  ]
+}
