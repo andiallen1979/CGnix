@@ -80,6 +80,20 @@ Revision 1 of the generator supports the current ESP32-S3 target and the existin
 
 Read `docs/architecture/hardware-target-specification.md` before adding or changing target records. The first populated target is `targets/yd-esp32-23.json`.
 
+## Hardware profiles and runtime truth
+
+The hardware model is being split into composable profiles:
+- `targets/soc/` — silicon capabilities and hard restrictions;
+- `targets/boards/` — board/clone wiring, connectors, jumpers, power and quirks;
+- `targets/modules/` — reusable fitted peripheral/module facts;
+- `targets/*.json` — composed build targets and explicit build selections.
+
+The first profile drafts cover the ESP32-S3 SoC, the YD-ESP32-23 board variant, and the GMT020-02-8P display. These are profile data drafts, not yet a completed profile resolver or authoritative electrical validator. In particular, the ESP32-S3 per-pin mux/restriction table still needs to be sourced from the exact Espressif documentation before strict pin validation can be claimed.
+
+The intended build output includes an immutable, machine-readable **hardware truth sheet** embedded in the firmware and a human-readable report. It records the exact selected SoC/board/module profile revisions, composed pin and bus map, compiled drivers, boot policy, provenance, quirks and build identity. The running OS reads that manifest as its hardware/build truth and maintains a separate runtime-state overlay for initialization results and permitted device discovery. Runtime probing does not choose or rewrite the build target.
+
+Read `docs/architecture/hardware-profile-composition-and-truth-sheet.md` before extending these profiles. The original evidence remains in `CONTEXTS/`; profile records must preserve its verification boundaries rather than turning upstream reports into facts about every clone.
+
 ## Build
 
 Use the target-aware build entry point for normal builds. It validates the hardware specification, generates target configuration, selects the ESP-IDF target and builds the image. The direct ESP-IDF commands below remain useful for manual development, but do not provide the same target-specification guarantees.
