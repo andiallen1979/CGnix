@@ -21,7 +21,8 @@
             "gpio": 11
           },
           "cs": {
-            "gpio": 10
+            "gpio": 10,
+            "bus": "spi2"
           },
           "dc": {
             "gpio": 9
