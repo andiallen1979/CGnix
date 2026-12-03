@@ -58,8 +58,13 @@ class BuildTruthTests(unittest.TestCase):
         manifest = cgnix_build_truth.attest(resolved, sdkconfig, "v6.1.1")
         self.assertEqual(manifest["manifest_status"], "sdkconfig-attested-pre-build")
         self.assertEqual(manifest["build_attestation"]["status"], "configuration-matched")
-        self.assertFalse(manifest["build_attestation"]["firmware_build_completed"])
-        self.assertIsNone(manifest["build_attestation"]["firmware_artifact_sha256"])
+        self.assertEqual(manifest["build_attestation"]["driver_link_status"], "not-proven-by-sdkconfig")
+        self.assertIsNone(manifest["build_attestation"]["source_revision"])
+        self.assertTrue(manifest["build_attestation"]["build_identity_sha256"])
+        self.assertEqual(
+            manifest["build_attestation"]["truth_sheet_sha256"],
+            manifest["truth_sheet_sha256"],
+        )
 
     def test_flash_frequency_mismatch_is_rejected(self):
         resolved = self.resolve()
@@ -115,6 +120,8 @@ class BuildTruthTests(unittest.TestCase):
         cgnix_build_truth.write_header(manifest, outdir / "cgnix_hardware_truth.h")
         header = (outdir / "cgnix_hardware_truth.h").read_text(encoding="utf-8")
         self.assertIn("CGNIX_HARDWARE_TRUTH_TARGET_ID", header)
+        self.assertIn("CGNIX_HARDWARE_TRUTH_BUILD_ID", header)
+        self.assertIn(manifest["build_attestation"]["build_identity_sha256"], header)
         self.assertIn("cgnix_hardware_truth_json", header)
         self.assertIn(manifest["truth_sheet_sha256"], header)
 
