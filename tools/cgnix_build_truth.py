@@ -137,6 +137,7 @@ def attest(
 
     build_identity = {
         "target_id": target_id,
+        "target_revision": manifest.get("target", {}).get("revision"),
         "source_spec_sha256": manifest.get("source_spec", {}).get("sha256"),
         "profile_hashes": manifest.get("validation", {}).get("profile_hashes"),
         "resolver_version": manifest.get("generator_version"),
@@ -180,6 +181,7 @@ def render_report(manifest: dict[str, Any]) -> str:
     lines = [
         f"CGNIX hardware truth sheet: {target.get('name', target.get('id'))}",
         f"Target ID: {target.get('id')}",
+        f"Target revision: {target.get('revision')}",
         f"Manifest status: {manifest.get('manifest_status')}",
         f"Truth sheet SHA256: {manifest.get('truth_sheet_sha256')}",
         f"Build identity SHA256: {attestation.get('build_identity_sha256')}",
