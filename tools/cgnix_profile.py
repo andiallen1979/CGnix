@@ -453,6 +453,40 @@ def resolve_profile_set(spec_path: Path) -> dict[str, Any]:
                             f"add-on {instance}.{signal_name}: signal role {role!r} "
                             f"requires {expected_bus_type} bus, not {bus_cfg['type']!r}"
                         )
+
+            routing = connection.get("routing")
+            gpio_function = connection.get("function")
+            if expected_bus_type:
+                gpio_profile = soc.get("gpio", {})
+                matrix = gpio_profile.get("matrix", {}) if isinstance(gpio_profile, dict) else {}
+                if routing == "gpio-matrix":
+                    if not isinstance(matrix, dict) or matrix.get("supported") is not True:
+                        errors.append(
+                            f"add-on {instance}.{signal_name}: selected gpio-matrix route "
+                            "is not declared as supported by the SoC profile"
+                        )
+                elif routing == "direct-io-mux":
+                    direct_routes = gpio_profile.get("io_mux", {}).get("direct_signal_routes", [])
+                    route_key = f"{bus_name}:{signal_name}"
+                    allowed_routes = {
+                        f"{item.get('bus')}:{item.get('signal')}"
+                        for item in direct_routes if isinstance(item, dict)
+                    }
+                    if route_key not in allowed_routes:
+                        errors.append(
+                            f"add-on {instance}.{signal_name}: direct IO-MUX route {route_key!r} "
+                            "is not documented in the selected SoC profile"
+                        )
+                else:
+                    errors.append(
+                        f"add-on {instance}.{signal_name}: bus signal requires explicit "
+                        "routing='gpio-matrix' or a documented direct-io-mux route"
+                    )
+            elif gpio_function not in ("gpio-input", "gpio-output", "gpio-bidirectional"):
+                errors.append(
+                    f"add-on {instance}.{signal_name}: non-bus GPIO signal requires an explicit "
+                    "function of gpio-input, gpio-output or gpio-bidirectional"
+                )
             if not _in_ranges(gpio, bonded_ranges):
                 errors.append(
                     f"add-on {instance} signal {signal_name} uses GPIO{gpio}, which is not in the "
@@ -496,6 +530,13 @@ def resolve_profile_set(spec_path: Path) -> dict[str, Any]:
                 warnings.append(f"add-on {instance}.{signal_name} uses default JTAG GPIO{gpio}")
             if gpio in uart0_pins:
                 warnings.append(f"add-on {instance}.{signal_name} uses default UART0 GPIO{gpio}")
+
+            vdd_spi_pins = set(gpio_constraints.get("vdd_spi_domain_related_pins", []))
+            if gpio in vdd_spi_pins:
+                warnings.append(
+                    f"add-on {instance}.{signal_name} uses GPIO{gpio} in the conditional VDD_SPI/CPU "
+                    "power-domain group; verify GPIO45 strap/eFuse configuration and board voltage levels"
+                )
 
         if addon_class == "display" and driver_build != bool(features.get("display", False)):
             errors.append(
@@ -565,7 +606,16 @@ def resolve_profile_set(spec_path: Path) -> dict[str, Any]:
             if previous:
                 errors.append(f"board devices {previous} and {device_id} both claim GPIO{gpio}")
             board_device_gpios[gpio] = device_id
-            for owner in assignments.get(gpio, []):
+        if gpio in set(gpio_constraints.get("vdd_spi_domain_related_pins", [])):
+            warnings.append(
+                f"board device {device_id} uses GPIO{gpio} in the conditional VDD_SPI/CPU power-domain "
+                "group; verify GPIO45 strap/eFuse configuration and board voltage levels"
+            )
+        if gpio in strap_pins:
+            warnings.append(
+                f"board device {device_id} uses strapping GPIO{gpio}; verify reset-time external levels"
+            )
+        for owner in assignments.get(gpio, []):
                 errors.append(
                     f"GPIO{gpio} is assigned to board device {device_id} "
                     f"and add-on signal {owner['owner']}"
