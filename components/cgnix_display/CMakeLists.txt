@@ -1,5 +1,13 @@
-idf_component_register(
-    SRCS "cgnix_display.c"
-    INCLUDE_DIRS "include" "${CMAKE_BINARY_DIR}/generated"
-    REQUIRES esp_lcd esp_driver_spi esp_hw_support
-)
+if(CONFIG_CGNIX_DISPLAY_BUILD)
+    idf_component_register(
+        SRCS "cgnix_display.c"
+        INCLUDE_DIRS "include" "${CMAKE_BINARY_DIR}/generated"
+        REQUIRES esp_lcd esp_driver_spi esp_hw_support
+    )
+else()
+    idf_component_register(
+        SRCS "cgnix_display_stub.c"
+        INCLUDE_DIRS "include"
+        REQUIRES esp_hw_support
+    )
+endif()
