@@ -1,0 +1,69 @@
+{
+  "schema_version": 1,
+  "target": {
+    "id": "replace-with-lowercase-id",
+    "name": "Describe the physical board and fitted hardware",
+    "status": "draft",
+    "board": {
+      "manufacturer": "REQUIRED",
+      "model": "REQUIRED",
+      "revision": "REQUIRED",
+      "source": "schematic or manufacturer URL"
+    },
+    "soc": {
+      "vendor": "REQUIRED",
+      "part": "REQUIRED",
+      "module": "exact module or package marking",
+      "idf_target": "REQUIRED"
+    }
+  },
+  "memory": {
+    "flash": {
+      "size_mb": 16,
+      "mode": "dio",
+      "frequency_mhz": 80
+    },
+    "psram": {
+      "present": false,
+      "size_mb": 0,
+      "type": "none",
+      "mode": "quad",
+      "frequency_mhz": 0
+    }
+  },
+  "console": {
+    "transport": "usb_serial_jtag",
+    "enabled": true
+  },
+  "display": {
+    "present": false,
+    "build": false,
+    "boot_enable": false,
+    "controller": "none",
+    "module": "none",
+    "interface": "none",
+    "width": 0,
+    "height": 0,
+    "pins": {}
+  },
+  "peripherals": {
+    "i2c": [],
+    "spi": [],
+    "uart": [],
+    "i2s": [],
+    "can": [],
+    "usb": [],
+    "sensors": [],
+    "storage": []
+  },
+  "build": {
+    "features": {
+      "display": false,
+      "network_wifi": false,
+      "network_ble": false,
+      "shell": true,
+      "diagnostics": true
+    }
+  },
+  "evidence": []
+}
