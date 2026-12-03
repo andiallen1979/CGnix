@@ -148,3 +148,6 @@ See `docs/research/hardware-description-models.md` for the design ideas extracte
 
 
 The attested embedded manifest intentionally does not include the final firmware binary's hash: that would be self-referential because the manifest itself is embedded in the binary. The build identity instead covers the selected target/profile hashes, composed target hash, resolved sdkconfig hash, ESP-IDF version/target and source revision. A separate post-build result record can carry final artifact hashes.
+
+
+Profile compatibility is explicit: each SoC, board and add-on carries a `profile_revision`; each composed target locks those revisions and has its own revision. The resolver rejects mismatches. Optional add-on drivers may be compiled even when the module is not fitted or connected; boot initialization is a separate selection and requires connected hardware.
