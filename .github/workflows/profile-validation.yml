@@ -20,6 +20,11 @@ on:
     paths:
       - "targets/**"
       - "tools/cgnix_profile.py"
+      - "tools/cgnix_build_truth.py"
+      - "tests/test_build_truth.py"
+      - "tests/fixtures/**"
+      - "components/cgnix_hw_profile/**"
+      - "main/CMakeLists.txt"
       - "cgnix"
       - "tests/test_profile_resolution.py"
       - "components/cgnix_display/**"
@@ -72,7 +77,7 @@ jobs:
           python -m json.tool "$RUNNER_TEMP/cgnix-profile-output/cgnix-hardware-truth.json" >/dev/null
           ./cgnix profiles resolve --spec targets/yd-esp32-23-headless.profile.json --outdir "$RUNNER_TEMP/cgnix-headless-output"
           python -m json.tool "$RUNNER_TEMP/cgnix-headless-output/cgnix-hardware-truth.json" >/dev/null
-          python tools/cgnix_build_truth.py \
+          ./cgnix profiles attest \
             --resolved "$RUNNER_TEMP/cgnix-profile-output/cgnix-hardware-truth.json" \
             --sdkconfig tests/fixtures/sdkconfig-yd-esp32-23.txt \
             --idf-version v6.1.1 \
@@ -80,7 +85,7 @@ jobs:
             --outdir "$RUNNER_TEMP/cgnix-attested-output"
           python -m json.tool "$RUNNER_TEMP/cgnix-attested-output/cgnix-hardware-truth.json" >/dev/null
           grep -q 'CGNIX_HARDWARE_TRUTH_BUILD_ID' "$RUNNER_TEMP/cgnix-attested-output/cgnix_hardware_truth.h"
-          python tools/cgnix_build_truth.py \
+          ./cgnix profiles attest \
             --resolved "$RUNNER_TEMP/cgnix-headless-output/cgnix-hardware-truth.json" \
             --sdkconfig tests/fixtures/sdkconfig-yd-esp32-23-headless.txt \
             --idf-version v6.1.1 \
