@@ -344,5 +344,6 @@
       ],
       "notes": "Actual supply domain depends on chip/module power configuration and strap/eFuse state; verify at board level."
     }
-  }
+  },
+  "profile_revision": 1
 }
