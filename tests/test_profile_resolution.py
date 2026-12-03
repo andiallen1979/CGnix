@@ -208,5 +208,42 @@ class ProfileResolutionTests(unittest.TestCase):
         self.assertFalse(result["hardware"]["build_features"]["display"])
 
 
+    def test_profile_configure_generates_sdkconfig_and_board_header(self):
+        manifest = cgnix_profile.resolve_profile_set(self.spec_path)
+        outdir = Path(self.tmp.name) / "generated"
+        record = cgnix_profile.configure_profile_set(manifest, outdir)
+        sdk = (outdir / "sdkconfig.defaults.generated").read_text(encoding="utf-8")
+        header = (outdir / "cgnix_board_config.h").read_text(encoding="utf-8")
+        self.assertEqual(record["status"], "generated-build-inputs-not-compiled")
+        self.assertEqual((outdir / "idf-target.txt").read_text().strip(), "esp32s3")
+        self.assertIn("CONFIG_CGNIX_DISPLAY_BUILD=y", sdk)
+        self.assertIn("CONFIG_CGNIX_DISPLAY_ENABLE=y", sdk)
+        self.assertIn("#define CGNIX_PIN_LCD_SCLK 12", header)
+        self.assertIn("#define CGNIX_PIN_LCD_DC 9", header)
+        self.assertIn("#define CGNIX_LCD_CLOCK_HZ 10000000", header)
+        self.assertIn("#define CGNIX_LCD_COLOR_INVERSION 1", header)
+        self.assertIn("#define CGNIX_LCD_RGB_ORDER_BGR 0", header)
+        self.assertTrue((outdir / "cgnix-build-configuration.json").is_file())
+
+    def test_headless_profile_configures_display_out(self):
+        headless = self.targets / "yd-esp32-23-headless.profile.json"
+        manifest = cgnix_profile.resolve_profile_set(headless)
+        outdir = Path(self.tmp.name) / "headless-generated"
+        record = cgnix_profile.configure_profile_set(manifest, outdir)
+        sdk = (outdir / "sdkconfig.defaults.generated").read_text(encoding="utf-8")
+        self.assertIsNone(record["display"])
+        self.assertIn("CONFIG_CGNIX_DISPLAY_BUILD=n", sdk)
+        self.assertIn("CONFIG_CGNIX_DISPLAY_ENABLE=n", sdk)
+
+    def test_profile_build_inputs_reject_unsupported_display_rotation(self):
+        addon = self.targets / "addons" / "gmt020-02-8p.json"
+        value = json.loads(addon.read_text(encoding="utf-8"))
+        value["device"]["display"]["rotation"] = 90
+        addon.write_text(json.dumps(value, indent=2) + "\n", encoding="utf-8")
+        manifest = cgnix_profile.resolve_profile_set(self.spec_path)
+        with self.assertRaisesRegex(cgnix_profile.ProfileError, "rotation 0 only"):
+            cgnix_profile._build_inputs(manifest)
+
+
 if __name__ == "__main__":
     unittest.main()
