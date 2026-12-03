@@ -9,7 +9,7 @@ on:
       - "tests/test_profile_resolution.py"
       - "components/cgnix_display/**"
       - "CMakeLists.txt"
-      - "Kconfig.projbuild"
+      - "main/Kconfig.projbuild"
       - ".github/workflows/profile-validation.yml"
   pull_request:
     paths:
@@ -19,7 +19,7 @@ on:
       - "tests/test_profile_resolution.py"
       - "components/cgnix_display/**"
       - "CMakeLists.txt"
-      - "Kconfig.projbuild"
+      - "main/Kconfig.projbuild"
       - ".github/workflows/profile-validation.yml"
 
 jobs:
@@ -70,6 +70,8 @@ jobs:
           ./cgnix configure --spec targets/yd-esp32-23.profile.json
           python -m json.tool build/generated/cgnix-build-configuration.json >/dev/null
           grep -q 'CONFIG_CGNIX_DISPLAY_BUILD=y' build/generated/sdkconfig.defaults.generated
+          grep -q 'config CGNIX_DISPLAY_BUILD' main/Kconfig.projbuild
+          grep -q 'config CGNIX_DISPLAY_ENABLE' main/Kconfig.projbuild
           grep -q '#define CGNIX_PIN_LCD_SCLK 12' build/generated/cgnix_board_config.h
           ./cgnix configure --spec targets/yd-esp32-23-headless.profile.json
           grep -q 'CONFIG_CGNIX_DISPLAY_BUILD=n' build/generated/sdkconfig.defaults.generated
