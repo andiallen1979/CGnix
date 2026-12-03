@@ -325,5 +325,35 @@ class ProfileResolutionTests(unittest.TestCase):
         self.assertFalse(record["memory_build_selection"]["psram_build_enable"])
 
 
+    def test_peripheral_signal_requires_explicit_gpio_matrix_route(self):
+        spec = self.read_spec()
+        del spec["target"]["addons"][0]["connections"]["sclk"]["routing"]
+        self.write_spec(spec)
+        with self.assertRaisesRegex(cgnix_profile.ProfileError, "requires explicit routing"):
+            cgnix_profile.resolve_profile_set(self.spec_path)
+
+    def test_matrix_route_must_be_supported_by_soc_profile(self):
+        spec = self.read_spec()
+        soc_path = self.targets / "soc/esp32s3.json"
+        soc = json.loads(soc_path.read_text(encoding="utf-8"))
+        soc["gpio"]["matrix"]["supported"] = False
+        soc_path.write_text(json.dumps(soc, indent=2) + "\n", encoding="utf-8")
+        self.write_spec(spec)
+        with self.assertRaisesRegex(cgnix_profile.ProfileError, "gpio-matrix route"):
+            cgnix_profile.resolve_profile_set(self.spec_path)
+
+    def test_direct_io_mux_route_requires_documented_signal_pin_route(self):
+        spec = self.read_spec()
+        spec["target"]["addons"][0]["connections"]["sclk"]["routing"] = "direct-io-mux"
+        self.write_spec(spec)
+        with self.assertRaisesRegex(cgnix_profile.ProfileError, "direct IO-MUX route"):
+            cgnix_profile.resolve_profile_set(self.spec_path)
+
+    def test_gpio48_board_device_keeps_vdd_spi_voltage_caution(self):
+        result = cgnix_profile.resolve_profile_set(self.spec_path)
+        warnings = result["validation"]["warnings"]
+        self.assertTrue(any("GPIO48" in warning and "VDD_SPI/CPU" in warning for warning in warnings))
+
+
 if __name__ == "__main__":
     unittest.main()
