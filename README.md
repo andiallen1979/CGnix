@@ -1,8 +1,12 @@
-# CGNIX — portable embedded operating environment
+# CGNIX — Multi-MCU NIX
+
+> **Small footprint. Full capability. Deliberate engineering.**
 
 CGNIX is being developed as a **full, modular embedded operating environment** for small resource-constrained devices. Its purpose is to provide a consistent local test, diagnostic, configuration and service environment for connected equipment and hardware interfaces.
 
 The first implementation target is the YD-ESP32-23 ESP32-S3 board. That board is the first platform used to develop and validate the architecture; it does not define the limits or permanent shape of CGNIX.
+
+The architecture is multi-MCU from the outset. ESP32-S3 and ESP-IDF are the current working build platform, not the architectural boundary. The hardware-profile and build-configuration direction is described in [the hardware integration and configuration architecture](docs/architecture/hardware-integration-and-configuration.md).
 
 ## Design direction
 

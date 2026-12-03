@@ -44,3 +44,10 @@ Create `CONTEXTS/parts/<part-name>.md` with:
 - links to related driver/source files and test evidence.
 
 Update this index when adding the fact sheet. Keep the document's provenance visible.
+
+## Project direction and recovery context
+
+- `ACTIVE-CONTEXT.md` is the current concise project handoff and design-direction record.
+- `snapshots/` contains immutable dated milestone snapshots. Add a new snapshot at meaningful design milestones; do not overwrite older snapshots.
+- The current design direction is documented in [the hardware integration and configuration architecture](../docs/architecture/hardware-integration-and-configuration.md).
+- The first CGNIX slogan is **“Small footprint. Full capability. Deliberate engineering.”**
