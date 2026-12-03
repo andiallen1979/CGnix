@@ -18,24 +18,77 @@
   "device": {
     "class": "display",
     "controller": "st7789",
-    "compatible": ["sitronix,st7789"],
-    "interfaces": ["spi-4wire", "8bit-parallel"],
+    "compatible": [
+      "sitronix,st7789"
+    ],
+    "interfaces": [
+      "spi-4wire",
+      "8bit-parallel"
+    ],
     "selected_interface": "spi-4wire"
   },
   "requirements": {
     "signals": [
-      {"name": "sclk", "direction": "input", "role": "spi-clock"},
-      {"name": "mosi", "direction": "input", "role": "spi-data"},
-      {"name": "cs", "direction": "input", "role": "chip-select", "active_level": "low"},
-      {"name": "dc", "direction": "input", "role": "data-command"},
-      {"name": "reset", "direction": "input", "role": "reset"},
-      {"name": "vcc", "role": "power", "voltage_v": [2.6, 3.3]},
-      {"name": "iovcc", "role": "logic-power", "voltage_v": [1.65, 3.3]},
-      {"name": "gnd", "role": "ground"},
-      {"name": "backlight", "role": "backlight", "gpio_control_optional": true}
+      {
+        "name": "sclk",
+        "direction": "input",
+        "role": "spi-clock"
+      },
+      {
+        "name": "mosi",
+        "direction": "input",
+        "role": "spi-data"
+      },
+      {
+        "name": "cs",
+        "direction": "input",
+        "role": "chip-select",
+        "active_level": "low"
+      },
+      {
+        "name": "dc",
+        "direction": "input",
+        "role": "data-command"
+      },
+      {
+        "name": "reset",
+        "direction": "input",
+        "role": "reset"
+      },
+      {
+        "name": "vcc",
+        "role": "power",
+        "voltage_v": [
+          2.6,
+          3.3
+        ]
+      },
+      {
+        "name": "iovcc",
+        "role": "logic-power",
+        "voltage_v": [
+          1.65,
+          3.3
+        ]
+      },
+      {
+        "name": "gnd",
+        "role": "ground"
+      },
+      {
+        "name": "backlight",
+        "role": "backlight",
+        "gpio_control_optional": true
+      }
     ],
-    "geometry": {"width": 240, "height": 320, "rotation_default": 0},
-    "pixel_formats": ["rgb565"],
+    "geometry": {
+      "width": 240,
+      "height": 320,
+      "rotation_default": 0
+    },
+    "pixel_formats": [
+      "rgb565"
+    ],
     "backlight": {
       "present": true,
       "control": "module-dependent",
@@ -56,6 +109,8 @@
   ],
   "driver": {
     "implementation": "components/cgnix_display",
-    "status": "existing-project-driver-baseline; generated-profile-integration-pending"
+    "status": "existing-project-driver-baseline; generated-profile-integration-pending",
+    "availability": "baseline-implementation",
+    "profile_integration": "pending"
   }
 }
