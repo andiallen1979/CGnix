@@ -8,24 +8,125 @@
   "idf_target": "esp32s3",
   "status": "datasheet-backed-initial-profile; full TRM review pending",
   "capability_groups": [
-    "gpio", "spi", "i2c", "uart", "i2s", "usb",
-    "wifi", "bluetooth-le", "rmt", "ledc", "adc",
-    "touch", "timers", "dma", "sdmmc", "lcd-camera"
+    "gpio",
+    "spi",
+    "i2c",
+    "uart",
+    "i2s",
+    "usb",
+    "wifi",
+    "bluetooth-le",
+    "rmt",
+    "ledc",
+    "adc",
+    "touch",
+    "timers",
+    "dma",
+    "sdmmc",
+    "lcd-camera"
   ],
   "constraints": {
     "gpio": {
-      "bonded_gpio_ranges": [[0, 21], [26, 48]],
-      "not_bonded_ranges": [[22, 25]],
-      "strap_pins": [0, 3, 45, 46],
-      "usb_serial_jtag_default_pins": [19, 20],
-      "jtag_default_pins": [39, 40, 41, 42],
-      "uart0_default_pins": [43, 44],
+      "bonded_gpio_ranges": [
+        [
+          0,
+          21
+        ],
+        [
+          26,
+          48
+        ]
+      ],
+      "not_bonded_ranges": [
+        [
+          22,
+          25
+        ]
+      ],
+      "strap_pins": [
+        0,
+        3,
+        45,
+        46
+      ],
+      "usb_serial_jtag_default_pins": [
+        19,
+        20
+      ],
+      "jtag_default_pins": [
+        39,
+        40,
+        41,
+        42
+      ],
+      "uart0_default_pins": [
+        43,
+        44
+      ],
       "flash_psram_pin_policy": {
         "description": "GPIOs allocated to in-package flash/PSRAM are not general-purpose free pins. Exact reservation depends on chip/module memory interface and must be resolved from module/SoC population.",
         "status": "conditional-module-specific"
       },
       "notes": "GPIO muxing is flexible but not unrestricted. Pin routing, strapping, USB/JTAG/UART defaults and flash/PSRAM allocations must be checked before a pin is assigned.",
-      "pin_details_status": "partial-datasheet-derived"
+      "pin_details_status": "partial-datasheet-derived",
+      "spi0_flash_psram_caution_pins": [
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32
+      ],
+      "octal_flash_psram_caution_pins": [
+        33,
+        34,
+        35,
+        36,
+        37
+      ],
+      "pin_rule_sources": [
+        {
+          "id": "strapping-pins",
+          "pins": [
+            0,
+            3,
+            45,
+            46
+          ],
+          "severity": "warning",
+          "source": "ESP32-S3 Datasheet v2.2 section 3, pp.32-34"
+        },
+        {
+          "id": "usb-serial-jtag-default",
+          "pins": [
+            19,
+            20
+          ],
+          "severity": "conditional-conflict",
+          "source": "ESP32-S3 Datasheet v2.2 sections 2.3.4 and 2.3.5"
+        },
+        {
+          "id": "default-jtag",
+          "pins": [
+            39,
+            40,
+            41,
+            42
+          ],
+          "severity": "warning",
+          "source": "ESP32-S3 Datasheet v2.2 Table 2-4"
+        },
+        {
+          "id": "default-uart0",
+          "pins": [
+            43,
+            44
+          ],
+          "severity": "warning",
+          "source": "ESP32-S3 Datasheet v2.2 Table 2-4"
+        }
+      ]
     },
     "board_reserved_pins": [],
     "strict_mux_validation": "pending-complete-peripheral-pin-assignment-table"
@@ -34,20 +135,56 @@
     "internal_sram": {
       "status": "manufacturer-datasheet-value-to-be-added-with-source-page"
     },
-    "flash": {"external_or_module_dependent": true},
-    "psram": {"external_or_module_dependent": true}
+    "flash": {
+      "external_or_module_dependent": true
+    },
+    "psram": {
+      "external_or_module_dependent": true
+    }
   },
   "peripherals": {
-    "spi": {"instances": ["SPI2", "SPI3"], "status": "datasheet/TRM review required"},
-    "i2c": {"instances": ["I2C0", "I2C1"], "status": "datasheet/TRM review required"},
-    "uart": {"status": "instances and routing table pending TRM review"},
-    "i2s": {"instances": ["I2S0", "I2S1"], "status": "NuttX research plus TRM review required"},
-    "usb_serial_jtag": {"status": "integrated fixed-function controller; GPIO19/20 with on-chip PHY"},
-    "usb_otg": {"status": "integrated full-speed OTG; PHY/pin routing must be selected explicitly"},
-    "wifi": {"status": "integrated radio"},
-    "bluetooth_le": {"status": "integrated radio"},
-    "sdmmc": {"status": "integrated host controller"},
-    "lcd_camera": {"status": "integrated peripheral interface"}
+    "spi": {
+      "instances": [
+        "SPI2",
+        "SPI3"
+      ],
+      "status": "datasheet/TRM review required"
+    },
+    "i2c": {
+      "instances": [
+        "I2C0",
+        "I2C1"
+      ],
+      "status": "datasheet/TRM review required"
+    },
+    "uart": {
+      "status": "instances and routing table pending TRM review"
+    },
+    "i2s": {
+      "instances": [
+        "I2S0",
+        "I2S1"
+      ],
+      "status": "NuttX research plus TRM review required"
+    },
+    "usb_serial_jtag": {
+      "status": "integrated fixed-function controller; GPIO19/20 with on-chip PHY"
+    },
+    "usb_otg": {
+      "status": "integrated full-speed OTG; PHY/pin routing must be selected explicitly"
+    },
+    "wifi": {
+      "status": "integrated radio"
+    },
+    "bluetooth_le": {
+      "status": "integrated radio"
+    },
+    "sdmmc": {
+      "status": "integrated host controller"
+    },
+    "lcd_camera": {
+      "status": "integrated peripheral interface"
+    }
   },
   "evidence": [
     {
