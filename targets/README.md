@@ -58,3 +58,8 @@ The resolver output is a pre-build profile-resolution preview. Runtime devices a
 A bus belongs to the composed target, not to an individual device profile. For example, the YD display target defines SPI2 once with the current tested controller, 10 MHz clock and SPI mode 0. Add-on signal connections refer to `spi2`; the resolver verifies the controller is declared by the selected SoC profile and that interface signal roles match the bus type. Signal pin assignments remain target-specific.
 
 This is the beginning of shared-bus modeling. Chip-select lines remain device-specific; subsequent work must describe bus signal nets and multi-device sharing explicitly before claiming complete electrical/topology validation.
+
+
+## Physical memory versus image configuration
+
+Board profiles may record the physically populated flash and PSRAM devices. The composed target repeats the hardware expectation and separately selects the image configuration. For PSRAM, `present` is physical inventory and `build_enable` selects whether this image initializes/enables PSRAM support. A target may therefore describe physically populated PSRAM while choosing not to use it in a lean image. The resolver cross-checks target capacity/type against the selected board profile.
