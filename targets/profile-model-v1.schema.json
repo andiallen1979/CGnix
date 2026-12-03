@@ -4,27 +4,70 @@
   "title": "CGNIX profile envelope",
   "description": "Common envelope for versioned SoC, board and add-on profiles. Specialized semantic validation is also required.",
   "type": "object",
-  "required": ["profile_schema", "profile_type", "id", "status"],
+  "required": [
+    "profile_schema",
+    "profile_type",
+    "id",
+    "status"
+  ],
   "properties": {
-    "idf_target": {"type": ["string", "null"]},
-    "profile_schema": {"const": 1},
-    "profile_type": {"enum": ["soc", "board", "addon"]},
-    "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9_-]*$"},
-    "status": {"type": "string", "minLength": 1},
-    "manufacturer": {"type": "string"},
-    "model": {"type": "string"},
-    "revision": {"type": "string"},
+    "idf_target": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "profile_schema": {
+      "const": 1
+    },
+    "profile_type": {
+      "enum": [
+        "soc",
+        "board",
+        "addon"
+      ]
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_-]*$"
+    },
+    "status": {
+      "type": "string",
+      "minLength": 1
+    },
+    "manufacturer": {
+      "type": "string"
+    },
+    "model": {
+      "type": "string"
+    },
+    "revision": {
+      "type": "string"
+    },
     "source_documents": {
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["document"],
+        "required": [
+          "document"
+        ],
         "properties": {
-          "document": {"type": "string"},
-          "revision": {"type": "string"},
-          "date": {"type": "string"},
-          "url": {"type": "string", "format": "uri"},
-          "fact_sheet": {"type": "string"}
+          "document": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "fact_sheet": {
+            "type": "string"
+          }
         },
         "additionalProperties": false
       }
@@ -33,30 +76,303 @@
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["subject", "class", "status"],
+        "required": [
+          "subject",
+          "class",
+          "status"
+        ],
         "properties": {
-          "subject": {"type": "string"},
-          "class": {"type": "string"},
-          "source": {"type": "string"},
-          "status": {"type": "string"},
-          "notes": {"type": "string"}
+          "subject": {
+            "type": "string"
+          },
+          "class": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "notes": {
+            "type": "string"
+          }
         },
         "additionalProperties": true
       }
+    },
+    "constraints": {
+      "type": "object",
+      "properties": {
+        "gpio": {
+          "type": "object",
+          "properties": {
+            "bonded_gpio_ranges": {
+              "type": "array",
+              "items": {
+                "type": "array",
+                "prefixItems": [
+                  {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                ],
+                "minItems": 2,
+                "maxItems": 2
+              }
+            },
+            "strap_pins": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "usb_serial_jtag_default_pins": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "jtag_default_pins": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "uart0_default_pins": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "spi0_flash_psram_caution_pins": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "octal_flash_psram_caution_pins": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          },
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true
+    },
+    "peripherals": {
+      "type": "object"
+    },
+    "pins": {
+      "type": "object",
+      "properties": {
+        "reservations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "gpio",
+              "signal"
+            ],
+            "properties": {
+              "gpio": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "signal": {
+                "type": "string",
+                "minLength": 1
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": true
+          }
+        },
+        "board_devices": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "type"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "type": {
+                "type": "string",
+                "minLength": 1
+              },
+              "gpio": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "driver": {
+                "type": "string"
+              },
+              "evidence_status": {
+                "type": "string"
+              },
+              "quirks_reference": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": true
+          }
+        }
+      },
+      "additionalProperties": true
+    },
+    "device": {
+      "type": "object",
+      "required": [
+        "class"
+      ],
+      "properties": {
+        "class": {
+          "type": "string",
+          "minLength": 1
+        },
+        "controller": {
+          "type": "string"
+        },
+        "compatible": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "interfaces": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "selected_interface": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": true
+    },
+    "requirements": {
+      "type": "object",
+      "properties": {
+        "signals": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "name",
+              "role"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "role": {
+                "type": "string",
+                "minLength": 1
+              },
+              "direction": {
+                "type": "string"
+              },
+              "voltage_v": {
+                "type": "array",
+                "prefixItems": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "number"
+                  }
+                ],
+                "minItems": 2,
+                "maxItems": 2
+              },
+              "required": {
+                "type": "boolean"
+              },
+              "active_level": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": true
+          }
+        }
+      },
+      "additionalProperties": true
     }
   },
   "allOf": [
     {
-      "if": {"properties": {"profile_type": {"const": "soc"}}},
-      "then": {"required": ["vendor", "part", "architecture", "constraints", "peripherals"]}
+      "if": {
+        "properties": {
+          "profile_type": {
+            "const": "soc"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "vendor",
+          "part",
+          "architecture",
+          "constraints",
+          "peripherals"
+        ]
+      }
     },
     {
-      "if": {"properties": {"profile_type": {"const": "board"}}},
-      "then": {"required": ["manufacturer", "model", "pcb_revision", "soc_profile"]}
+      "if": {
+        "properties": {
+          "profile_type": {
+            "const": "board"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "manufacturer",
+          "model",
+          "pcb_revision",
+          "soc_profile"
+        ]
+      }
     },
     {
-      "if": {"properties": {"profile_type": {"const": "addon"}}},
-      "then": {"required": ["manufacturer", "model", "device", "requirements"]}
+      "if": {
+        "properties": {
+          "profile_type": {
+            "const": "addon"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "manufacturer",
+          "model",
+          "device",
+          "requirements"
+        ]
+      }
     }
   ],
   "additionalProperties": true
