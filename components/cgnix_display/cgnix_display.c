@@ -13,6 +13,16 @@
 #include "esp_lcd_panel_ops.h"
 #include "esp_lcd_panel_st7789.h"
 
+#ifndef CGNIX_LCD_SPI_MODE
+#define CGNIX_LCD_SPI_MODE 0
+#endif
+#ifndef CGNIX_LCD_COLOR_INVERSION
+#define CGNIX_LCD_COLOR_INVERSION 1
+#endif
+#ifndef CGNIX_LCD_RGB_ORDER_BGR
+#define CGNIX_LCD_RGB_ORDER_BGR 0
+#endif
+
 /* Direct ESP-IDF builds retain the documented first-board defaults. */
 #ifndef CGNIX_PIN_LCD_SCLK
 #define CGNIX_PIN_LCD_SCLK 12
@@ -141,18 +151,18 @@ esp_err_t cgnix_display_init(void)
     if(err!=ESP_OK) return err;
     const esp_lcd_panel_io_spi_config_t io_config={
         .dc_gpio_num=PIN_LCD_DC,.cs_gpio_num=PIN_LCD_CS,.pclk_hz=LCD_PCLK_HZ,
-        .lcd_cmd_bits=8,.lcd_param_bits=8,.spi_mode=0,.trans_queue_depth=10,
+        .lcd_cmd_bits=8,.lcd_param_bits=8,.spi_mode=CGNIX_LCD_SPI_MODE,.trans_queue_depth=10,
     };
     err=esp_lcd_new_panel_io_spi(SPI2_HOST,&io_config,&s_io);
     if(err!=ESP_OK) return err;
     const esp_lcd_panel_dev_config_t panel_config={
-        .reset_gpio_num=PIN_LCD_RST,.rgb_ele_order=LCD_RGB_ELEMENT_ORDER_RGB,.bits_per_pixel=16,
+        .reset_gpio_num=PIN_LCD_RST,\n        .rgb_ele_order=CGNIX_LCD_RGB_ORDER_BGR ? LCD_RGB_ELEMENT_ORDER_BGR : LCD_RGB_ELEMENT_ORDER_RGB,\n        .bits_per_pixel=16,
     };
     err=esp_lcd_new_panel_st7789(s_io,&panel_config,&s_panel);
     if(err!=ESP_OK) return err;
     if((err=esp_lcd_panel_reset(s_panel))!=ESP_OK) return err;
     if((err=esp_lcd_panel_init(s_panel))!=ESP_OK) return err;
-    if((err=esp_lcd_panel_invert_color(s_panel,true))!=ESP_OK) return err;
+    if((err=esp_lcd_panel_invert_color(s_panel,CGNIX_LCD_COLOR_INVERSION != 0))!=ESP_OK) return err;
     s_black_buffer=heap_caps_malloc(LCD_WIDTH*STRIPE_HEIGHT*2,MALLOC_CAP_DMA|MALLOC_CAP_INTERNAL);
     s_text_row=heap_caps_malloc(LCD_WIDTH*CELL_H*2,MALLOC_CAP_DMA|MALLOC_CAP_INTERNAL);
     if(!s_black_buffer || !s_text_row) return ESP_ERR_NO_MEM;
