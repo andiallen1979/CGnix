@@ -1,0 +1,224 @@
+# Hardware profile composition and the CGNIX truth sheet
+
+**Status:** architecture direction, revision 1  
+**Priority:** foundational platform/build work, before substantial userland expansion
+
+## 1. Purpose
+
+CGNIX must have one unambiguous, machine-readable description of the hardware target used to produce a firmware image. The build system validates and composes that description, selects implementations and compile-time options, and emits a **hardware truth sheet**. The running OS consumes the generated truth sheet rather than reconstructing board facts from scattered compile-time constants or guesses.
+
+The truth sheet is an auditable statement of what the image was built for. It is not a claim that every peripheral initialized successfully, and it is not a substitute for live runtime status.
+
+## 2. Profile composition: silicon is not the board
+
+A target is composed from versioned layers. Do not create a separate complete profile for every clone if most of their silicon capabilities are shared.
+
+### Layer A — SoC family / silicon profile
+
+Example: `targets/soc/esp32s3.json`
+
+Describes properties and restrictions of the actual SoC:
+- architecture, cores, clocks and silicon capabilities;
+- GPIO count and GPIO capability restrictions;
+- peripheral instances and supported signal routing;
+- strapping pins, input-only pins, reserved pins and other pin-mux constraints;
+- internal memory, DMA constraints and supported external memory interfaces;
+- USB, radio, timer, ADC, DAC, I²S, SPI, I²C, UART, TWAI/CAN and other silicon peripherals;
+- silicon errata and references to technical documentation.
+
+This profile describes what the chip can do. It does not describe which pins a board actually connects to a display, LED or connector.
+
+### Layer B — board design / board variant profile
+
+Example: `targets/boards/yd-esp32-23.json`
+
+Describes the PCB design and its known variants:
+- manufacturer, model, PCB revision and module population;
+- USB connectors and their controllers;
+- fixed wiring and reserved GPIO assignments;
+- solder jumpers, straps, power paths and connector routing;
+- regulators, voltage domains, reset circuits and boot circuitry;
+- onboard LEDs, buttons, sensors, displays and other populated devices;
+- board-specific hazards, deviations and quirks;
+- source schematic, upstream source and evidence status.
+
+A clone is a board target, even when its schematic resembles an Espressif reference board. Two clones using the same SoC may have different GPIO wiring, USB routing, LEDs, power topology and populated components.
+
+### Layer C — fitted module / peripheral profile
+
+Example: `targets/modules/gmt020-02-8p.json`
+
+Describes an attached component independently of the board:
+- exact module/controller and physical revision;
+- interface and electrical requirements;
+- geometry, timing and operating parameters;
+- signal definitions and required connections;
+- reset, interrupt, enable and backlight behavior;
+- datasheet provenance and verification status.
+
+This layer can be reused on different boards, but its actual pin mapping belongs to the composed board-target instance.
+
+### Layer D — composed build target
+
+Example: `targets/yd-esp32-23.json`
+
+Selects exact profile revisions and records target-specific integration:
+- SoC profile reference;
+- board profile reference and exact revision/variant;
+- fitted module references and instance identifiers;
+- any explicit, evidenced overrides;
+- selected build features and drivers;
+- build-time policy and console/recovery path.
+
+The composed target is the user's chosen build target. The build must not infer a different target by probing hardware at runtime.
+
+## 3. Precedence and conflict rules
+
+Composition is explicit and deterministic:
+
+1. SoC profile defines silicon facts and hard restrictions.
+2. Board profile adds board wiring and may reserve or constrain SoC pins.
+3. Module profiles define peripheral requirements.
+4. The composed target binds module signals to board nets/pins and selects build options.
+5. Explicit overrides are allowed only with a recorded reason, evidence and provenance.
+
+A lower layer cannot weaken a higher layer's hard silicon restrictions. A board cannot make an input-only or reserved SoC pin output-capable. A module cannot silently claim a GPIO already reserved by the board. Duplicate exclusive pin assignments, incompatible voltage domains and unsupported routes must fail validation.
+
+If two profiles conflict or the evidence is insufficient, configuration fails with a specific diagnostic. The generator must not choose whichever value happens to be encountered last.
+
+## 4. Evidence is part of the data model
+
+Every hardware fact that affects configuration or safety carries:
+- value and units where applicable;
+- evidence class: manufacturer documented, schematic documented, observed, measured, tested, or reported/unverified;
+- source URL or repository path;
+- document revision/date and page/section where applicable;
+- applicable board/module revision;
+- verification status and notes.
+
+Do not promote a reported upstream quirk into a verified fact about every clone. Preserve the difference between a chip capability, an upstream reference-board implementation and the physical board in hand.
+
+## 5. The generated hardware truth sheet
+
+The build produces both a human-readable report and a machine-readable manifest, for example:
+
+- `build/generated/cgnix-hardware-truth.json`
+- `build/generated/cgnix-hardware-truth.txt`
+- a generated C/compiled representation embedded in the firmware image;
+- a manifest hash and build identity.
+
+The compiled representation must be accessible through the CGNIX platform API at runtime. The human-readable report is for review, diagnostics and build archival. The manifest is generated from the validated composed target and the actual resolved build selections, not copied blindly from the user's input form.
+
+### Required truth-sheet fields
+
+- schema version and generator version;
+- target ID, target revision and target-specification hash;
+- selected SoC profile and exact silicon target;
+- selected board profile, PCB revision and variant;
+- selected fitted module profiles and instances;
+- flash, PSRAM, boot and console configuration;
+- complete configured pin/net map, including reservations and alternate functions relevant to the build;
+- buses and peripheral instances;
+- peripherals declared present, drivers included, and startup policy;
+- feature/component inclusion and relevant build-time settings;
+- board/module quirks and evidence references;
+- unresolved warnings and validation results;
+- firmware/build identity and reproducibility inputs.
+
+The manifest must distinguish:
+- `physical_presence`: established by the selected hardware profile/evidence;
+- `connected_or_wired`: wiring recorded for this target;
+- `driver_compiled`: implementation included in the image;
+- `boot_policy`: whether initialization is requested at startup;
+- `runtime_state`: populated by the running OS, not asserted by the static build generator.
+
+Do not claim that a bus device is physically detected merely because it is listed in the target specification.
+
+## 6. Runtime state is a separate overlay
+
+At boot, the OS loads the embedded build truth sheet and registers only the drivers/features included in that image. Device initialization then updates a runtime inventory:
+
+- not attempted;
+- initializing;
+- ready;
+- unavailable;
+- failed (with error);
+- administratively disabled;
+- absent/not configured.
+
+For discoverable buses, runtime probes are limited to explicitly enabled discovery policies and safe address/probe methods. A device found on a bus may be reported as discovered, but must not be assigned an arbitrary driver based only on an address response.
+
+Runtime state must never mutate the immutable build truth sheet. The OS can expose a combined view while retaining the two sources and their timestamps/hashes.
+
+## 7. Build target is selected, not autodetected
+
+The selected build target controls:
+- SoC-specific compiler and ESP-IDF target settings;
+- board pin maps and electrical configuration;
+- included peripheral drivers and middleware;
+- compiled features and service definitions;
+- memory and DMA allocation policies;
+- boot-time initialization policy.
+
+Runtime hardware detection is useful for status, optional hot-plug devices and diagnostics. It is not the mechanism for choosing the board profile or changing the build target. A clone with different wiring requires its own board profile, even when it shares the same SoC profile.
+
+## 8. Full hardware inventory scope
+
+The schema should cover these categories even when a particular target has none:
+
+- compute: SoC, CPU cores, clocks, accelerators, silicon revision;
+- memory: internal SRAM, cache, flash, PSRAM, external RAM;
+- pin/electrical: GPIO, pin mux, voltage domains, pull-ups, straps, power rails;
+- buses: I²C, SPI, UART, I²S, parallel, RMT, TWAI/CAN, USB, Ethernet and other supported buses;
+- display: controller, interface, resolution, orientation, timing, pixel format, reset, touch, backlight;
+- input/control: buttons, encoders, switches, ADC controls, key matrices;
+- indicators: discrete LEDs, addressable LEDs, RGB status devices, buzzers;
+- radio/network: Wi-Fi, BLE, Bluetooth Classic, 802.15.4, external radio modules, antennas;
+- audio: codecs, microphones, DAC/ADC, I²S direction, clocks and channels;
+- sensors: exact part, address/chip-select, interrupts, data-ready and power;
+- storage: SD/MMC, USB mass storage, SPI flash, external bridges/controllers and media;
+- power: regulators, battery/charger, power domains, USB VBUS routing, measurement points;
+- debug/service: native USB, USB-UART bridges, JTAG, UART headers, recovery paths;
+- expansion: headers, mezzanines, carrier boards and optional daughtercards.
+
+A category being present in the schema does not imply that a driver exists yet. The build report must distinguish schema support, validated target data, available implementation and actual build inclusion.
+
+## 9. Linux and other OS source research
+
+Upstream Linux, Espressif's downstream Linux port, NuttX, Zephyr and vendor SDKs are research sources for:
+- SoC peripheral inventories and signal-routing constraints;
+- board descriptions and device-tree bindings;
+- known errata and workarounds;
+- driver initialization, DMA and interrupt patterns;
+- peripheral capability boundaries and examples.
+
+These sources are evidence and design references, not automatically CGNIX implementations. Preserve original license/provenance and inspect source before adapting routines. A Linux driver does not become an ESP-IDF/FreeRTOS driver merely by copying it. Keep SoC-level facts separate from board-level implementation details.
+
+## 10. Initial YD-ESP32-23 profile example
+
+The supplied YD board source describes the onboard RGB LED using `RGB_BUILTIN 48` and `neopixelWrite()`, and the project's quirks register records that it does not behave like a simple digital GPIO LED. This must be represented as a board-variant feature with its upstream evidence and current verification status, not as a universal ESP32-S3 rule.
+
+The existing quirks entry labels the RGB behavior as reported/tested in the upstream board project but not yet verified on the CGNIX firmware. Preserve that exact evidence boundary in the profile and truth sheet.
+
+The YD-ESP32-23 board's two USB-C connectors, CH343P bridge, native USB interface, IN-OUT jumper, USB-OTG jumper and uncertain 5V-pin report are also board-level facts/quirks, not SoC facts.
+
+## 11. Implementation order
+
+1. Define versioned schemas and profile composition rules.
+2. Add the ESP32-S3 SoC base profile from authoritative Espressif documentation.
+3. Add YD-ESP32-23 board profile using the existing fact sheet, schematic and quirks register.
+4. Add GMT020-02-8P module profile from its manufacturer datasheet.
+5. Convert the current composed target to reference those profiles without losing existing settings.
+6. Validate pin, bus, electrical, memory and build-feature conflicts.
+7. Generate the immutable truth manifest and human-readable report.
+8. Embed the manifest in the firmware and expose a read-only OS API/command.
+9. Add runtime device-state overlay.
+10. Only then expand dependent userland utilities against the stable hardware/capability API.
+
+## 12. Non-goals
+
+- No runtime board autodetection that silently selects or rewrites the build target.
+- No assumption that all ESP32-S3 boards share the same wiring.
+- No assumption that an upstream Linux/NuttX feature is already implemented in CGNIX.
+- No false assertion that reported quirks have been verified on this physical unit.
+- No duplication of board pin assignments across generic driver source files.
