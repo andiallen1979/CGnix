@@ -40,9 +40,12 @@ jobs:
           for path in (root / "soc/esp32s3.json", root / "soc/esp32s31.json",
                        root / "boards/yd-esp32-23.json", root / "addons/gmt020-02-8p.json"):
               validate(json.loads(path.read_text()), profile_schema)
-          validate(json.loads((root / "yd-esp32-23.profile.json").read_text()), target_schema)
+          for path in (root / "yd-esp32-23.profile.json",
+                       root / "yd-esp32-23-headless.profile.json"):
+              validate(json.loads(path.read_text()), target_schema)
           PY
           python tools/cgnix_profile.py validate --spec targets/yd-esp32-23.profile.json
+          python tools/cgnix_profile.py validate --spec targets/yd-esp32-23-headless.profile.json
       - name: Check command wrapper syntax and profile commands
         run: |
           sh -n cgnix
@@ -50,5 +53,7 @@ jobs:
           ./cgnix profiles validate --spec targets/yd-esp32-23.profile.json
           ./cgnix profiles resolve --spec targets/yd-esp32-23.profile.json --outdir "$RUNNER_TEMP/cgnix-profile-output"
           python -m json.tool "$RUNNER_TEMP/cgnix-profile-output/cgnix-hardware-truth.json" >/dev/null
+          ./cgnix profiles resolve --spec targets/yd-esp32-23-headless.profile.json --outdir "$RUNNER_TEMP/cgnix-headless-output"
+          python -m json.tool "$RUNNER_TEMP/cgnix-headless-output/cgnix-hardware-truth.json" >/dev/null
       - name: Run profile resolver tests
         run: python -m unittest discover -s tests -v
