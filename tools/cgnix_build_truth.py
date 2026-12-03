@@ -46,7 +46,12 @@ def _expect(values: dict[str, str], name: str, expected: str, errors: list[str],
         errors.append(f"{name}: expected {expected}, sdkconfig has {actual}")
 
 
-def attest(resolved: dict[str, Any], sdkconfig_path: Path, idf_version: str | None = None) -> dict[str, Any]:
+def attest(
+    resolved: dict[str, Any],
+    sdkconfig_path: Path,
+    idf_version: str | None = None,
+    source_revision: str | None = None,
+) -> dict[str, Any]:
     values, sdkconfig_hash = parse_sdkconfig(sdkconfig_path)
     manifest = copy.deepcopy(resolved)
     errors: list[str] = []
@@ -124,8 +129,22 @@ def attest(resolved: dict[str, Any], sdkconfig_path: Path, idf_version: str | No
     _expect(values, "CONFIG_CGNIX_DISPLAY_BUILD", "y" if display_build_expected else "n", errors, checks)
     _expect(values, "CONFIG_CGNIX_DISPLAY_ENABLE", "y" if display_boot_expected else "n", errors, checks)
 
+    build_identity = {
+        "target_id": target_id,
+        "source_spec_sha256": manifest.get("source_spec", {}).get("sha256"),
+        "profile_hashes": manifest.get("validation", {}).get("profile_hashes"),
+        "sdkconfig_sha256": sdkconfig_hash,
+        "idf_target": idf_target,
+        "idf_version": idf_version,
+        "source_revision": source_revision,
+    }
+    build_identity_sha256 = hashlib.sha256(
+        json.dumps(build_identity, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    ).hexdigest()
     manifest["manifest_status"] = "sdkconfig-attested-pre-build"
     manifest["build_attestation"] = {
+        "build_identity_sha256": build_identity_sha256,
+        "source_revision": source_revision,
         "status": "failed" if errors else "configuration-matched",
         "idf_version": idf_version,
         "idf_target": idf_target,
@@ -134,12 +153,11 @@ def attest(resolved: dict[str, Any], sdkconfig_path: Path, idf_version: str | No
         "settings_checked": checks,
         "errors": errors,
         "warnings": warnings,
-        "firmware_build_completed": False,
-        "firmware_artifact_sha256": None,
-        "driver_link_status": "not-attested-by-sdkconfig-alone",
+        "driver_link_status": "not-proven-by-sdkconfig",
     }
     canonical = json.dumps(manifest, sort_keys=True, separators=(",", ":"), ensure_ascii=True)
     manifest["truth_sheet_sha256"] = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+    manifest["build_attestation"]["truth_sheet_sha256"] = manifest["truth_sheet_sha256"]
     if errors:
         raise TruthError("sdkconfig does not match the selected hardware profile:\n  - " + "\n  - ".join(errors))
     return manifest
@@ -153,6 +171,8 @@ def render_report(manifest: dict[str, Any]) -> str:
         f"Target ID: {target.get('id')}",
         f"Manifest status: {manifest.get('manifest_status')}",
         f"Truth sheet SHA256: {manifest.get('truth_sheet_sha256')}",
+        f"Build identity SHA256: {attestation.get('build_identity_sha256')}",
+        f"Source revision: {attestation.get('source_revision') or 'not supplied'}",
         f"ESP-IDF target: {attestation.get('idf_target')}",
         f"ESP-IDF version: {attestation.get('idf_version') or 'not supplied'}",
         f"sdkconfig SHA256: {attestation.get('sdkconfig_sha256')}",
@@ -165,8 +185,8 @@ def render_report(manifest: dict[str, Any]) -> str:
         )
     lines += [
         "",
-        "Build result: not performed by this attestation step.",
-        "Firmware artifact hash: not available.",
+        "Build result: not part of this configuration attestation.",
+        "Firmware artifact hash: intentionally not embedded (would be self-referential).",
         "Driver link state: not proven by sdkconfig alone.",
         "Runtime discovery: not performed; devices remain not-probed until firmware startup.",
     ]
@@ -200,12 +220,13 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--sdkconfig", type=Path, required=True, help="ESP-IDF resolved sdkconfig")
     parser.add_argument("--outdir", type=Path, default=Path("build/generated"))
     parser.add_argument("--idf-version", help="ESP-IDF version selected by the build wrapper")
+    parser.add_argument("--source-revision", help="CGNIX source revision (normally git HEAD)")
     args = parser.parse_args(argv)
     try:
         resolved = json.loads(args.resolved.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
         raise TruthError(f"cannot read resolved profile manifest: {exc}") from exc
-    manifest = attest(resolved, args.sdkconfig, args.idf_version)
+    manifest = attest(resolved, args.sdkconfig, args.idf_version, args.source_revision)
     args.outdir.mkdir(parents=True, exist_ok=True)
     (args.outdir / "cgnix-hardware-truth.json").write_text(
         json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8"
