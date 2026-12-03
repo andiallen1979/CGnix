@@ -319,6 +319,56 @@
         }
       },
       "additionalProperties": true
+    },
+    "memory_population": {
+      "type": "object",
+      "properties": {
+        "module_marking": {
+          "type": "string"
+        },
+        "flash": {
+          "type": "object",
+          "properties": {
+            "present": {
+              "type": "boolean"
+            },
+            "size_mb": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "designation": {
+              "type": "string"
+            },
+            "evidence_status": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": true
+        },
+        "psram": {
+          "type": "object",
+          "properties": {
+            "present": {
+              "type": "boolean"
+            },
+            "size_mb": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "type": {
+              "type": "string"
+            },
+            "designation": {
+              "type": "string"
+            },
+            "evidence_status": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true
     }
   },
   "allOf": [
