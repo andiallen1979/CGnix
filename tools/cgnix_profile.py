@@ -188,6 +188,70 @@ def resolve_profile_set(spec_path: Path) -> dict[str, Any]:
         errors.append("target.power.rails must be an object")
         power_rails = {}
 
+    # Bus controllers are declared once per composed target. Individual
+    # add-on signals bind to these instances; they do not define bus clocks.
+    bus_profiles_raw = target.get("buses", {})
+    if not isinstance(bus_profiles_raw, dict):
+        errors.append("target.buses must be an object")
+        bus_profiles_raw = {}
+    bus_profiles: dict[str, dict[str, Any]] = {}
+    soc_peripherals = soc.get("peripherals", {})
+    if not isinstance(soc_peripherals, dict):
+        errors.append("SoC peripherals must be an object")
+        soc_peripherals = {}
+    allowed_bus_types = {"spi", "i2c", "uart", "i2s", "twai", "sdmmc", "usb", "ethernet"}
+    for bus_id, bus_cfg in bus_profiles_raw.items():
+        if not isinstance(bus_id, str) or not re.fullmatch(r"[a-z][a-z0-9_-]*", bus_id):
+            errors.append(f"invalid target bus id: {bus_id!r}")
+            continue
+        if not isinstance(bus_cfg, dict):
+            errors.append(f"target.buses.{bus_id} must be an object")
+            continue
+        bus_type = bus_cfg.get("type")
+        controller = bus_cfg.get("controller")
+        enabled = bus_cfg.get("enabled", True)
+        if bus_type not in allowed_bus_types:
+            errors.append(f"target.buses.{bus_id}.type is unsupported: {bus_type!r}")
+            continue
+        if not isinstance(controller, str) or not controller:
+            errors.append(f"target.buses.{bus_id}.controller must name a SoC peripheral instance")
+            continue
+        if not isinstance(enabled, bool):
+            errors.append(f"target.buses.{bus_id}.enabled must be true or false")
+            enabled = False
+        soc_bus = soc_peripherals.get(bus_type, {})
+        if not isinstance(soc_bus, dict):
+            soc_bus = {}
+        instances = soc_bus.get("instances", [])
+        if instances and controller.upper() not in [str(value).upper() for value in instances]:
+            errors.append(
+                f"target.buses.{bus_id}: controller {controller!r} is not available "
+                f"in SoC peripheral class {bus_type!r}"
+            )
+        elif not instances:
+            warnings.append(
+                f"target.buses.{bus_id}: SoC profile does not enumerate {bus_type} controller instances"
+            )
+        if bus_type in {"spi", "i2c", "i2s"}:
+            frequency = bus_cfg.get("clock_hz")
+            if not isinstance(frequency, int) or isinstance(frequency, bool) or frequency <= 0:
+                errors.append(f"target.buses.{bus_id}.clock_hz must be a positive integer")
+        if bus_type == "spi":
+            mode = bus_cfg.get("mode")
+            if not isinstance(mode, int) or isinstance(mode, bool) or mode not in (0, 1, 2, 3):
+                errors.append(f"target.buses.{bus_id}.mode must be an integer from 0 through 3")
+        if bus_type == "uart":
+            baud = bus_cfg.get("baud_rate")
+            if not isinstance(baud, int) or isinstance(baud, bool) or baud <= 0:
+                errors.append(f"target.buses.{bus_id}.baud_rate must be a positive integer")
+        bus_profiles[bus_id] = {
+            **bus_cfg,
+            "id": bus_id,
+            "type": bus_type,
+            "controller": controller,
+            "enabled": enabled,
+        }
+
     # Board reservations are declared facts. A reservation can be consumed by
     # the corresponding add-on signal, but not by an unrelated assignment.
     board_reservations: dict[int, list[str]] = {}
@@ -318,25 +382,31 @@ def resolve_profile_set(spec_path: Path) -> dict[str, Any]:
                 errors.append(f"add-on {instance}.{signal_name}: GPIO mapping exists while add-on is not present/connected")
                 continue
             bus_name = connection.get("bus")
-            if bus_name:
-                bus_type = re.match(r"[a-zA-Z]+", str(bus_name))
-                peripherals = soc.get("peripherals", {})
-                if not isinstance(peripherals, dict):
-                    peripherals = {}
-                peripheral_data = peripherals.get(bus_type.group(0).lower(), {}) if bus_type else {}
-                if not isinstance(peripheral_data, dict):
-                    peripheral_data = {}
-                instances = peripheral_data.get("instances", [])
-                if instances and str(bus_name).upper() not in [str(x).upper() for x in instances]:
+            if bus_name is not None:
+                if not isinstance(bus_name, str) or bus_name not in bus_profiles:
                     errors.append(
-                        f"add-on {instance}.{signal_name}: bus {bus_name!r} is not listed in "
-                        "SoC peripheral profile as an available instance"
+                        f"add-on {instance}.{signal_name}: referenced bus {bus_name!r} "
+                        "is not declared in target.buses"
                     )
-                elif not instances:
-                    warnings.append(
-                        f"add-on {instance}.{signal_name}: SoC profile does not enumerate "
-                        f"{bus_type.group(0) if bus_type else 'unknown'} instances; bus instance is not fully validated"
-                    )
+                else:
+                    bus_cfg = bus_profiles[bus_name]
+                    if not bus_cfg["enabled"]:
+                        errors.append(
+                            f"add-on {instance}.{signal_name}: references disabled bus {bus_name!r}"
+                        )
+                    role = str(spec_signal.get("role", ""))
+                    expected_bus_type = None
+                    if role.startswith("spi-"):
+                        expected_bus_type = "spi"
+                    elif role.startswith("i2c-"):
+                        expected_bus_type = "i2c"
+                    elif role.startswith("i2s-"):
+                        expected_bus_type = "i2s"
+                    if expected_bus_type and bus_cfg["type"] != expected_bus_type:
+                        errors.append(
+                            f"add-on {instance}.{signal_name}: signal role {role!r} "
+                            f"requires {expected_bus_type} bus, not {bus_cfg['type']!r}"
+                        )
             if not _in_ranges(gpio, bonded_ranges):
                 errors.append(
                     f"add-on {instance} signal {signal_name} uses GPIO{gpio}, which is not in the "
@@ -354,6 +424,11 @@ def resolve_profile_set(spec_path: Path) -> dict[str, Any]:
                 "owner": f"{instance}.{signal_name}",
                 "signal_alias": signal_alias,
                 "bus": str(connection.get("bus", "")),
+                "bus_type": (
+                    bus_profiles[connection["bus"]]["type"]
+                    if isinstance(connection.get("bus"), str) and connection["bus"] in bus_profiles
+                    else ""
+                ),
             })
             if gpio in strap_pins:
                 warnings.append(
@@ -585,6 +660,10 @@ def resolve_profile_set(spec_path: Path) -> dict[str, Any]:
             "devices": resolved_devices,
             "board_integrated_devices": resolved_board_devices,
             "usb_connectors": usb_connectors,
+            "buses": [
+                {key: value for key, value in bus_cfg.items() if key != "configuration_source"}
+                for _, bus_cfg in sorted(bus_profiles.items())
+            ],
             "build_features": features,
         },
         "validation": {
@@ -630,6 +709,17 @@ def render_report(manifest: dict[str, Any]) -> str:
     lines += ["", "USB connectors (expected from profile; not runtime-probed):"]
     for connector in hw["usb_connectors"]:
         lines.append(f"  {connector['id']}: {connector['connector']} / {connector['controller']}")
+    lines += ["", "Configured buses:"]
+    for bus in hw["buses"]:
+        settings = []
+        if "clock_hz" in bus:
+            settings.append(f"clock={bus['clock_hz']}Hz")
+        if "mode" in bus:
+            settings.append(f"mode={bus['mode']}")
+        lines.append(
+            f"  {bus['id']}: type={bus['type']} controller={bus['controller']} "
+            f"enabled={str(bus['enabled']).lower()} " + " ".join(settings)
+        )
     lines += ["", "Pin assignments:"]
     for pin in hw["pin_assignments"]:
         lines.append(f"  GPIO{pin['gpio']}: " + ", ".join(owner["owner"] for owner in pin["owners"]))
