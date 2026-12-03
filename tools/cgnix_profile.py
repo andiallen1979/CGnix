@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Resolve and validate CGNIX SoC, board and add-on hardware profiles.
 
-This tool is stdlib-only. It creates a deterministic resolved hardware manifest;
-it does not switch the production build system to the new profile model.
+This stdlib-only tool resolves composed hardware profiles and generates the
+ESP-IDF build inputs consumed by the profile-driven build path. It does not
+compile firmware or claim that hardware has been detected.
 """
 from __future__ import annotations
 
