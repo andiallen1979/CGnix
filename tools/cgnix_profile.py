@@ -143,12 +143,50 @@ def resolve_profile_set(spec_path: Path) -> dict[str, Any]:
     warnings: list[str] = []
 
     soc_constraints = soc.get("constraints", {})
+    if not isinstance(soc_constraints, dict):
+        errors.append("SoC constraints must be an object")
+        soc_constraints = {}
     gpio_constraints = soc_constraints.get("gpio", {})
+    if not isinstance(gpio_constraints, dict):
+        errors.append("SoC constraints.gpio must be an object")
+        gpio_constraints = {}
     bonded_ranges = gpio_constraints.get("bonded_gpio_ranges", [])
+    if not isinstance(bonded_ranges, list):
+        errors.append("SoC bonded_gpio_ranges must be an array")
+        bonded_ranges = []
     strap_pins = set(gpio_constraints.get("strap_pins", []))
     usb_pins = set(gpio_constraints.get("usb_serial_jtag_default_pins", []))
     jtag_pins = set(gpio_constraints.get("jtag_default_pins", []))
     uart0_pins = set(gpio_constraints.get("uart0_default_pins", []))
+
+    build_config = target.get("build", {})
+    if not isinstance(build_config, dict):
+        errors.append("target.build must be an object")
+        build_config = {}
+    features = build_config.get("features", {})
+    if not isinstance(features, dict):
+        errors.append("target.build.features must be an object")
+        features = {}
+    for feature_name, feature_value in features.items():
+        if not isinstance(feature_value, bool):
+            errors.append(f"target.build.features.{feature_name} must be true or false")
+
+    console = target.get("console", {})
+    if not isinstance(console, dict):
+        errors.append("target.console must be an object")
+        console = {}
+    memory = target.get("memory", {})
+    if not isinstance(memory, dict):
+        errors.append("target.memory must be an object")
+        memory = {}
+    power = target.get("power", {})
+    if not isinstance(power, dict):
+        errors.append("target.power must be an object")
+        power = {}
+    power_rails = power.get("rails", {})
+    if not isinstance(power_rails, dict):
+        errors.append("target.power.rails must be an object")
+        power_rails = {}
 
     # Board reservations are declared facts. A reservation can be consumed by
     # the corresponding add-on signal, but not by an unrelated assignment.
@@ -183,9 +221,6 @@ def resolve_profile_set(spec_path: Path) -> dict[str, Any]:
 
     assignments: dict[int, list[dict[str, str]]] = {}
     resolved_devices = []
-    features = target.get("build", {}).get("features", {})
-    if not isinstance(features, dict):
-        errors.append("target.build.features must be an object")
 
     for item in resolved_addons:
         addon = item["profile"]
@@ -193,8 +228,24 @@ def resolve_profile_set(spec_path: Path) -> dict[str, Any]:
         instance = item["instance"]
         connections = item["connections"]
         device = addon.get("device", {})
+        if not isinstance(device, dict):
+            errors.append(f"add-on profile {addon.get('id')} device must be an object")
+            device = {}
         requirements = addon.get("requirements", {})
-        signals = requirements.get("signals", []) if isinstance(requirements, dict) else []
+        if not isinstance(requirements, dict):
+            errors.append(f"add-on profile {addon.get('id')} requirements must be an object")
+            requirements = {}
+        signals = requirements.get("signals", [])
+        if not isinstance(signals, list):
+            errors.append(f"add-on profile {addon.get('id')} requirements.signals must be an array")
+            signals = []
+        interfaces = device.get("interfaces", [])
+        selected_interface = device.get("selected_interface")
+        if interfaces and selected_interface not in interfaces:
+            errors.append(
+                f"add-on {item['instance']}: selected interface {selected_interface!r} "
+                f"is not among declared interfaces {interfaces}"
+            )
         required_names = {
             signal.get("name") for signal in signals
             if isinstance(signal, dict) and signal.get("required", True)
@@ -236,8 +287,9 @@ def resolve_profile_set(spec_path: Path) -> dict[str, Any]:
             signal.get("name"): signal for signal in signals
             if isinstance(signal, dict) and isinstance(signal.get("name"), str)
         }
-        power_rails = target.get("power", {}).get("rails", {})
         for signal_name, connection in connections.items():
+            if signal_name not in signal_specs:
+                errors.append(f"add-on {instance}: connection maps undeclared signal {signal_name!r}")
             if not isinstance(connection, dict):
                 errors.append(f"add-on {instance} signal {signal_name}: connection must be an object")
                 continue
@@ -268,11 +320,22 @@ def resolve_profile_set(spec_path: Path) -> dict[str, Any]:
             bus_name = connection.get("bus")
             if bus_name:
                 bus_type = re.match(r"[a-zA-Z]+", str(bus_name))
-                instances = soc.get("peripherals", {}).get(bus_type.group(0).lower(), {}).get("instances", []) if bus_type else []
+                peripherals = soc.get("peripherals", {})
+                if not isinstance(peripherals, dict):
+                    peripherals = {}
+                peripheral_data = peripherals.get(bus_type.group(0).lower(), {}) if bus_type else {}
+                if not isinstance(peripheral_data, dict):
+                    peripheral_data = {}
+                instances = peripheral_data.get("instances", [])
                 if instances and str(bus_name).upper() not in [str(x).upper() for x in instances]:
                     errors.append(
                         f"add-on {instance}.{signal_name}: bus {bus_name!r} is not listed in "
-                        f"SoC peripheral profile as an available instance"
+                        "SoC peripheral profile as an available instance"
+                    )
+                elif not instances:
+                    warnings.append(
+                        f"add-on {instance}.{signal_name}: SoC profile does not enumerate "
+                        f"{bus_type.group(0) if bus_type else 'unknown'} instances; bus instance is not fully validated"
                     )
             if not _in_ranges(gpio, bonded_ranges):
                 errors.append(
@@ -297,7 +360,7 @@ def resolve_profile_set(spec_path: Path) -> dict[str, Any]:
                     f"add-on {instance}.{signal_name} uses strapping GPIO{gpio}; "
                     "verify reset-time external levels against the exact board schematic"
                 )
-            if gpio in usb_pins and target.get("console", {}).get("transport") == "usb_serial_jtag":
+            if gpio in usb_pins and console.get("transport") == "usb_serial_jtag":
                 errors.append(
                     f"add-on {instance}.{signal_name} claims GPIO{gpio}, required by the selected "
                     "USB Serial/JTAG console"
@@ -385,17 +448,35 @@ def resolve_profile_set(spec_path: Path) -> dict[str, Any]:
             "quirks_reference": device.get("quirks_reference"),
         })
 
-    memory = target.get("memory")
-    console = target.get("console")
-    rails = target.get("power", {}).get("rails", {})
-    if not isinstance(rails, dict):
-        errors.append("target.power.rails must be an object")
-    if not isinstance(memory, dict) or not isinstance(memory.get("flash"), dict):
+    flash = memory.get("flash")
+    if not isinstance(flash, dict):
         errors.append("target.memory.flash is required")
-    if not isinstance(memory, dict) or not isinstance(memory.get("psram"), dict):
+    else:
+        if not isinstance(flash.get("size_mb"), int) or isinstance(flash.get("size_mb"), bool) or flash["size_mb"] <= 0:
+            errors.append("target.memory.flash.size_mb must be a positive integer")
+        if flash.get("mode") not in ("dio", "qio", "dout", "qout"):
+            errors.append("target.memory.flash.mode must be dio, qio, dout or qout")
+        if not isinstance(flash.get("frequency_mhz"), int) or isinstance(flash.get("frequency_mhz"), bool) or flash["frequency_mhz"] <= 0:
+            errors.append("target.memory.flash.frequency_mhz must be a positive integer")
+    psram = memory.get("psram")
+    if not isinstance(psram, dict):
         errors.append("target.memory.psram object is required; set present=false when absent")
-    if not isinstance(console, dict) or not isinstance(console.get("enabled"), bool):
+    elif not isinstance(psram.get("present"), bool):
+        errors.append("target.memory.psram.present must be explicitly true or false")
+    elif psram["present"]:
+        if not isinstance(psram.get("size_mb"), int) or isinstance(psram.get("size_mb"), bool) or psram["size_mb"] <= 0:
+            errors.append("target.memory.psram.size_mb must be a positive integer when present")
+        if psram.get("mode") not in ("quad", "oct"):
+            errors.append("target.memory.psram.mode must be quad or oct when present")
+        if not isinstance(psram.get("frequency_mhz"), int) or isinstance(psram.get("frequency_mhz"), bool) or psram["frequency_mhz"] <= 0:
+            errors.append("target.memory.psram.frequency_mhz must be a positive integer when present")
+    if not isinstance(console.get("enabled"), bool):
         errors.append("target.console.enabled must be explicitly true or false")
+    for rail_id, rail in power_rails.items():
+        if not isinstance(rail, dict):
+            errors.append(f"target.power.rails.{rail_id} must be an object")
+        elif "voltage_v" in rail and not isinstance(rail["voltage_v"], (int, float)):
+            errors.append(f"target.power.rails.{rail_id}.voltage_v must be numeric")
 
     idf_target = soc.get("idf_target")
     if idf_target not in SUPPORTED_BUILD_IDF_TARGETS:
