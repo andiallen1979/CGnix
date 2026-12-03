@@ -6,13 +6,10 @@
 #include "esp_err.h"
 #include "esp_heap_caps.h"
 #include "esp_system.h"
-#include "esp_log.h"
 #include "esp_timer.h"
 #include "cgnix_display.h"
 #include "cgnix_console.h"
 #include "cgnix_init.h"
-
-static const char *TAG="cgnix";
 
 static int cmd_uname(int argc,char **argv)
 {
@@ -54,10 +51,22 @@ static int cmd_ps(int argc,char **argv)
     cgnix_console_printf("Current task: %s\n",pcTaskGetName(NULL));
     return 0;
 }
+static int cmd_echo(int argc,char **argv)
+{
+    for(int i=1;i<argc;++i) cgnix_console_printf("%s%s",i==1?"":" ",argv[i]);
+    cgnix_console_printf("\n");
+    return 0;
+}
 static int cmd_screen(int argc,char **argv)
 {
     if(argc==1 || strcmp(argv[1],"status")==0) {
-        cgnix_console_printf("Display: %s\n",cgnix_display_is_ready()?"enabled":"unavailable or disabled");
+        cgnix_display_boot_state_t state=cgnix_init_display_state();
+        if(state==CGNIX_DISPLAY_BOOT_DISABLED)
+            cgnix_console_printf("Display: disabled by build configuration\n");
+        else if(state==CGNIX_DISPLAY_BOOT_FAILED)
+            cgnix_console_printf("Display: configured but initialization failed\n");
+        else
+            cgnix_console_printf("Display: %s\n",cgnix_display_is_ready()?"enabled":"initialized, output disabled");
         return 0;
     }
     if(strcmp(argv[1],"black")==0) {
@@ -105,6 +114,7 @@ static void register_commands(void)
         {.command="uname",.help="Show OS and platform identity",.func=&cmd_uname},
         {.command="version",.help="Show firmware version and runtime",.func=&cmd_version},
         {.command="uptime",.help="Show time since boot",.func=&cmd_uptime},
+        {.command="echo",.help="Write text to the shared console",.func=&cmd_echo},
         {.command="mem",.help="Show heap, internal RAM, DMA RAM and PSRAM",.func=&cmd_mem},
         {.command="ps",.help="Show FreeRTOS task count and current task",.func=&cmd_ps},
         {.command="screen",.help="Inspect or control the display",.func=&cmd_screen},
