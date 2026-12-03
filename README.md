@@ -51,9 +51,38 @@ Initial commands:
 
 `screen off` disables panel output; it cannot turn off the hard-wired backlight. `screen black` restores the black idle screen.
 
+## Hardware target specifications
+
+Each firmware build is driven by one target specification in `targets/*.json`. The specification is the authoritative record for board identity, SoC, flash/PSRAM, connected peripherals, buses, pin assignments and build selections.
+
+Start with:
+
+```sh
+./cgnix targets list
+./cgnix spec validate --spec targets/yd-esp32-23.json
+./cgnix configure --spec targets/yd-esp32-23.json
+./cgnix build --spec targets/yd-esp32-23.json
+```
+
+The configure step validates the target and generates files under `build/generated/`:
+- ESP-IDF sdkconfig defaults;
+- board/pin configuration header;
+- machine-readable capability manifest;
+- human-readable target report;
+- SHA-256 identity for the input specification;
+- a separate sdkconfig state name for that exact specification revision.
+
+Generated files are disposable build products. Edit the target JSON, not generated output. A different specification hash receives a separate ESP-IDF sdkconfig state, so one board's menuconfig changes are not silently reused for another target.
+
+The display has separate `build` and `boot_enable` selections. If `display.build` is false, the real ST7789 driver is not linked; a small API stub preserves the headless build. If the driver is built but `boot_enable` is false, it remains available for later controlled initialization. A target with no display is valid.
+
+Revision 1 of the generator supports the current ESP32-S3 target and the existing ST7789 SPI backend. Other screen controllers, I²C/SPI devices, sensors, storage and buses must be added as explicit supported backends as their fact sheets and drivers are implemented. Merely declaring a device in JSON does not create a driver or make an I²C/SPI device discoverable.
+
+Read `docs/architecture/hardware-target-specification.md` before adding or changing target records. The first populated target is `targets/yd-esp32-23.json`.
+
 ## Build
 
-Use the ESP-IDF environment and the `idf` wrapper if that is your local workflow:
+Use the target-aware build entry point for normal builds. It validates the hardware specification, generates target configuration, selects the ESP-IDF target and builds the image. The direct ESP-IDF commands below remain useful for manual development, but do not provide the same target-specification guarantees.
 
 ```sh
 idf set-target esp32s3
