@@ -66,9 +66,12 @@ case "$command_name" in
     for file in "$ROOT"/targets/addons/*.json; do
       [ -f "$file" ] && printf '  %s\n' "${file#"$ROOT"/}"
     done
+    printf '%s\n' "Templates:"
+    find "$ROOT/targets/templates" -maxdepth 1 -type f -name "*.json" -print 2>/dev/null | sort
+    [ -f "$ROOT/targets/composed-target-v2.template.json" ] && printf '  %s\n' "targets/composed-target-v2.template.json"
     printf '%s\n' "Legacy build specifications:"
     for file in "$ROOT"/targets/*.json; do
-      case "$file" in *.profile.json|*.schema.json) continue ;; esac
+      case "$file" in *.profile.json|*.schema.json|*.template.json) continue ;; esac
       [ -f "$file" ] && printf '  %s\n' "${file#"$ROOT"/}"
     done
     ;;
