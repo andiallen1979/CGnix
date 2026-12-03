@@ -81,7 +81,10 @@ case "$command_name" in
     python3 "$TARGET_TOOL" configure --spec "$TARGET_SPEC"
     [ -d "$IDF_DIR/.git" ] || setup
     load_idf; cd "$ROOT"
-    idf.py reconfigure; idf.py build
+    idf_target=$(cat "$ROOT/build/generated/idf-target.txt")
+    idf.py set-target "$idf_target"
+    idf.py reconfigure
+    idf.py build
     ;;
   clean) rm -rf "$ROOT/build" ;;
   menuconfig) load_idf; cd "$ROOT"; idf.py menuconfig "$@" ;;
