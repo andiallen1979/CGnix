@@ -67,3 +67,12 @@ Board profiles may record the physically populated flash and PSRAM devices. The 
 
 
 To start a new hardware family, copy the relevant file from `targets/templates/` into its canonical profile directory, then record exact evidence and revision details. Unknown board connector maps must remain explicitly incomplete. The template directory includes a short workflow guide.
+
+
+## GPIO routing model
+
+The ESP32-S3 profile now distinguishes the general GPIO Matrix from direct IO-MUX routes. The current display wiring explicitly selects GPIO Matrix routes for SPI2 SCLK, MOSI and CS, and simple GPIO-output functions for DC and RESET. Direct IO-MUX routing is rejected until the selected SoC profile contains the exact signal-to-pin route entry.
+
+GPIO48's YD onboard RGB entry carries a conditional VDD_SPI/VDD3P3_CPU voltage-domain warning. The actual domain on the physical YD module remains unverified; consult `CONTEXTS/QUIRKS/yd-esp32-23.md` before electrical changes.
+
+See `docs/research/esp32s3-gpio-routing.md` for the source-derived GPIO population, matrix counts, direct mux distinction and power-domain caveats.
