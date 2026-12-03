@@ -1,0 +1,25 @@
+{
+  "profile_schema": 1,
+  "profile_type": "addon",
+  "id": "replace-with-addon-id",
+  "manufacturer": "replace-with-manufacturer",
+  "model": "replace-with-exact-module-model",
+  "revision": "replace-with-physical-revision",
+  "status": "draft",
+  "source_documents": [],
+  "device": {
+    "class": "replace-with-device-class",
+    "compatible": [],
+    "interfaces": [],
+    "selected_interface": "replace-with-selected-interface"
+  },
+  "requirements": {
+    "signals": []
+  },
+  "driver": {
+    "implementation": null,
+    "availability": "not-implemented"
+  },
+  "quirks": [],
+  "evidence": []
+}
