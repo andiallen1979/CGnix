@@ -272,5 +272,28 @@ class ProfileResolutionTests(unittest.TestCase):
             cgnix_profile.resolve_profile_set(self.spec_path)
 
 
+    def test_physical_psram_can_be_present_but_excluded_from_image(self):
+        spec = self.read_spec()
+        spec["target"]["memory"]["psram"]["build_enable"] = False
+        self.write_spec(spec)
+        result = cgnix_profile.resolve_profile_set(self.spec_path)
+        self.assertTrue(result["hardware"]["memory"]["psram"]["present"])
+        self.assertFalse(result["hardware"]["memory"]["psram"]["build_enable"])
+
+    def test_psram_cannot_be_enabled_when_physically_absent(self):
+        spec = self.read_spec()
+        spec["target"]["memory"]["psram"]["present"] = False
+        self.write_spec(spec)
+        with self.assertRaisesRegex(cgnix_profile.ProfileError, "build_enable cannot be true"):
+            cgnix_profile.resolve_profile_set(self.spec_path)
+
+    def test_target_memory_population_must_match_board_profile(self):
+        spec = self.read_spec()
+        spec["target"]["memory"]["psram"]["size_mb"] = 4
+        self.write_spec(spec)
+        with self.assertRaisesRegex(cgnix_profile.ProfileError, "does not match board module population"):
+            cgnix_profile.resolve_profile_set(self.spec_path)
+
+
 if __name__ == "__main__":
     unittest.main()
