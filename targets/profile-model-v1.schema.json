@@ -232,6 +232,12 @@
               },
               "quirks_reference": {
                 "type": "string"
+              },
+              "voltage_domain": {
+                "type": "string"
+              },
+              "voltage_domain_evidence": {
+                "type": "string"
               }
             },
             "additionalProperties": true
@@ -465,6 +471,26 @@
                   }
                 },
                 "additionalProperties": true
+              }
+            },
+            "notes": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": true
+        },
+        "power_domains": {
+          "type": "object",
+          "properties": {
+            "vdd_spi_select_strap_gpio": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "pins_with_conditional_vdd_spi_or_cpu_supply": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 0
               }
             },
             "notes": {
