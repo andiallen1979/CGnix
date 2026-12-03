@@ -44,9 +44,9 @@ Describes the PCB design and its known variants:
 
 A clone is a board target, even when its schematic resembles an Espressif reference board. Two clones using the same SoC may have different GPIO wiring, USB routing, LEDs, power topology and populated components.
 
-### Layer C — fitted module / peripheral profile
+### Layer C — add-on profile
 
-Example: `targets/modules/gmt020-02-8p.json`
+Example: `targets/addons/gmt020-02-8p.json`
 
 Describes an attached component independently of the board:
 - exact module/controller and physical revision;
@@ -56,16 +56,16 @@ Describes an attached component independently of the board:
 - reset, interrupt, enable and backlight behavior;
 - datasheet provenance and verification status.
 
-This layer can be reused on different boards, but its actual pin mapping belongs to the composed board-target instance.
+This layer can be reused on different boards, but its actual pin mapping belongs to the composed build target. Board-integrated components remain in the board profile, not the add-on catalog.
 
-### Layer D — composed build target
+### Composed build target (selection, not a fourth hardware layer)
 
 Example: `targets/yd-esp32-23.json`
 
 Selects exact profile revisions and records target-specific integration:
 - SoC profile reference;
 - board profile reference and exact revision/variant;
-- fitted module references and instance identifiers;
+- add-on references and instance identifiers;
 - any explicit, evidenced overrides;
 - selected build features and drivers;
 - build-time policy and console/recovery path.
@@ -78,8 +78,8 @@ Composition is explicit and deterministic:
 
 1. SoC profile defines silicon facts and hard restrictions.
 2. Board profile adds board wiring and may reserve or constrain SoC pins.
-3. Module profiles define peripheral requirements.
-4. The composed target binds module signals to board nets/pins and selects build options.
+3. Add-on profiles define external device requirements and signal contracts.
+4. The composed target binds add-on signals to board connectors/nets and SoC resources, then selects build options.
 5. Explicit overrides are allowed only with a recorded reason, evidence and provenance.
 
 A lower layer cannot weaken a higher layer's hard silicon restrictions. A board cannot make an input-only or reserved SoC pin output-capable. A module cannot silently claim a GPIO already reserved by the board. Duplicate exclusive pin assignments, incompatible voltage domains and unsupported routes must fail validation.
@@ -115,7 +115,7 @@ The compiled representation must be accessible through the CGNIX platform API at
 - target ID, target revision and target-specification hash;
 - selected SoC profile and exact silicon target;
 - selected board profile, PCB revision and variant;
-- selected fitted module profiles and instances;
+- selected add-on profiles and instances;
 - flash, PSRAM, boot and console configuration;
 - complete configured pin/net map, including reservations and alternate functions relevant to the build;
 - buses and peripheral instances;
@@ -292,3 +292,16 @@ The same event stream should feed:
 - future local management UI.
 
 Transport formatting may differ, but event identity and semantics must remain the same. Logging must be bounded and must not block time-critical driver paths. High-frequency events require rate limiting or counters so diagnostics do not become a resource or denial-of-service problem.
+
+
+## 14. Canonical three-layer terminology
+
+The hardware catalog has exactly three reusable hardware profile classes:
+
+1. **SoC target/profile** — silicon capabilities, routing rules and hard limits.
+2. **Board target/profile** — exact board/clone revision, component population, fixed wiring, connectors, jumpers, power topology and board quirks.
+3. **Add-on profile** — attached modules, daughterboards and expansion hardware.
+
+A **composed build target** selects one profile from each applicable class and binds their interfaces. It is a build selection/instance, not a fourth reusable hardware layer.
+
+Board-integrated devices (for example, the YD-ESP32-23 RGB LED and CH343P USB-UART bridge) belong to the board profile. A separately attached display, sensor board, codec board or storage module belongs to the add-on catalog.
