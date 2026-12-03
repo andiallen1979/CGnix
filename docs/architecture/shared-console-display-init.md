@@ -52,7 +52,7 @@ These are initial diagnostic and console-control utilities, not a completed Unix
 
 - Only the known ST7789 board backend is implemented.
 - No general hot-plug display discovery exists yet.
-- Display text mirroring currently covers output routed through the CGNIX console API. ESP-IDF log output and the REPL's locally echoed keystrokes/prompt are not yet intercepted into the display scrollback.
+- Display text mirroring covers output routed through the CGNIX console API and ESP-IDF log messages routed through its log adapter. The REPL's locally echoed keystrokes and prompt are not yet intercepted into the display scrollback.
 - The font is deliberately small and does not yet implement full ASCII, Unicode, cursor editing, terminal escape sequences, colors or multiple text modes.
 - The console buffer is volatile RAM; it is not persistent log storage.
 - The current module's backlight is hard-wired and cannot be switched off by firmware.
