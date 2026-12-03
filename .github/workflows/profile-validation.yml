@@ -24,9 +24,24 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Validate profile catalog and composed YD target
+      - name: Install schema validation dependency
+        run: python -m pip install -r requirements-profile-validation.txt
+      - name: Validate profile schemas, instances and composed YD target
         run: |
           python -m json.tool targets/profile-model-v1.schema.json >/dev/null
+          python -m json.tool targets/composed-target-v2.schema.json >/dev/null
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from jsonschema import validate
+          root = Path("targets")
+          profile_schema = json.loads((root / "profile-model-v1.schema.json").read_text())
+          target_schema = json.loads((root / "composed-target-v2.schema.json").read_text())
+          for path in (root / "soc/esp32s3.json", root / "soc/esp32s31.json",
+                       root / "boards/yd-esp32-23.json", root / "addons/gmt020-02-8p.json"):
+              validate(json.loads(path.read_text()), profile_schema)
+          validate(json.loads((root / "yd-esp32-23.profile.json").read_text()), target_schema)
+          PY
           python tools/cgnix_profile.py validate --spec targets/yd-esp32-23.profile.json
       - name: Check command wrapper syntax and profile commands
         run: |
