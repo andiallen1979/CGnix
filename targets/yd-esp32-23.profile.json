@@ -14,21 +14,26 @@
         "connections": {
           "sclk": {
             "bus": "spi2",
-            "gpio": 12
+            "gpio": 12,
+            "routing": "gpio-matrix"
           },
           "mosi": {
             "bus": "spi2",
-            "gpio": 11
+            "gpio": 11,
+            "routing": "gpio-matrix"
           },
           "cs": {
             "gpio": 10,
-            "bus": "spi2"
+            "bus": "spi2",
+            "routing": "gpio-matrix"
           },
           "dc": {
-            "gpio": 9
+            "gpio": 9,
+            "function": "gpio-output"
           },
           "reset": {
-            "gpio": 14
+            "gpio": 14,
+            "function": "gpio-output"
           },
           "vcc": {
             "rail": "3v3"
