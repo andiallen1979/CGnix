@@ -37,7 +37,7 @@ class ProfileResolutionTests(unittest.TestCase):
         self.assertEqual(result["profiles"]["addons"][0]["id"], "gmt020-02-8p")
         self.assertEqual(result["hardware"]["devices"][0]["physical_presence"], True)
         self.assertEqual(result["hardware"]["devices"][0]["connected_or_wired"], True)
-        self.assertEqual(result["hardware"]["devices"][0]["driver_compiled"], True)
+        self.assertEqual(result["hardware"]["devices"][0]["driver_build_requested"], True)
         assigned = {item["gpio"] for item in result["hardware"]["pin_assignments"]}
         self.assertEqual(assigned, {9, 10, 11, 12, 14})
 
