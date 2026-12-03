@@ -1,0 +1,118 @@
+{
+  "schema_version": 1,
+  "target": {
+    "id": "yd-esp32-23",
+    "name": "YD-ESP32-23 with GMT020-02-8P display",
+    "status": "verified-baseline",
+    "board": {
+      "manufacturer": "YD",
+      "model": "YD-ESP32-23",
+      "revision": "2022-V1.3 / V2356",
+      "source": "https://github.com/rtek1000/YD-ESP32-23"
+    },
+    "soc": {
+      "vendor": "Espressif",
+      "part": "ESP32-S3",
+      "module": "ESP32-S3-N16R8",
+      "idf_target": "esp32s3"
+    }
+  },
+  "memory": {
+    "flash": {
+      "size_mb": 16,
+      "mode": "dio",
+      "frequency_mhz": 80
+    },
+    "psram": {
+      "present": true,
+      "size_mb": 8,
+      "type": "octal",
+      "mode": "oct",
+      "frequency_mhz": 40
+    }
+  },
+  "console": {
+    "transport": "usb_serial_jtag",
+    "enabled": true
+  },
+  "display": {
+    "present": true,
+    "build": true,
+    "boot_enable": true,
+    "controller": "st7789",
+    "module": "GMT020-02-8P",
+    "interface": "spi",
+    "bus": "spi2",
+    "width": 240,
+    "height": 320,
+    "rotation": 0,
+    "pixel_format": "rgb565",
+    "clock_hz": 10000000,
+    "color_inversion": true,
+    "rgb_order": "rgb",
+    "dma_stripe_lines": 40,
+    "backlight": {
+      "present": true,
+      "gpio_controlled": false,
+      "note": "Hard-wired on current module assembly"
+    },
+    "pins": {
+      "sclk": 12,
+      "mosi": 11,
+      "cs": 10,
+      "dc": 9,
+      "reset": 14
+    }
+  },
+  "peripherals": {
+    "i2c": [],
+    "spi": [
+      {
+        "id": "spi2",
+        "purpose": "display",
+        "enabled": true
+      }
+    ],
+    "uart": [],
+    "i2s": [],
+    "can": [],
+    "usb": [
+      {
+        "id": "native_usb_serial_jtag",
+        "purpose": "console",
+        "enabled": true
+      }
+    ],
+    "sensors": [],
+    "storage": []
+  },
+  "build": {
+    "features": {
+      "display": true,
+      "network_wifi": false,
+      "network_ble": false,
+      "shell": true,
+      "diagnostics": true
+    }
+  },
+  "evidence": [
+    {
+      "subject": "board identity and MCU module",
+      "class": "observed-and-source-documented",
+      "source": "CONTEXTS/parts/yd-esp32-23.md",
+      "status": "recorded"
+    },
+    {
+      "subject": "display controller, geometry and electrical limits",
+      "class": "manufacturer-documented",
+      "source": "GMT020-02(1).pdf, Version V1, 2024-01-29; CONTEXTS/parts/gmt020-02-display.md",
+      "status": "recorded"
+    },
+    {
+      "subject": "display GPIO wiring and working SPI settings",
+      "class": "tested-project-baseline",
+      "source": "components/cgnix_display/cgnix_display.c",
+      "status": "existing-baseline; revalidate generated build"
+    }
+  ]
+}
