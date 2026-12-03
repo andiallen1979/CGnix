@@ -167,5 +167,46 @@ class ProfileResolutionTests(unittest.TestCase):
             cgnix_profile.resolve_profile_set(self.spec_path)
 
 
+    def test_spi_clock_and_data_wires_can_be_shared_on_same_bus(self):
+        spec = self.read_spec()
+        second = json.loads(json.dumps(spec["target"]["addons"][0]))
+        second["instance"] = "display1"
+        second["connections"]["cs"]["gpio"] = 15
+        second["connections"]["dc"]["gpio"] = 16
+        second["connections"]["reset"]["gpio"] = 17
+        spec["target"]["addons"].append(second)
+        self.write_spec(spec)
+        result = cgnix_profile.resolve_profile_set(self.spec_path)
+        assignments = {item["gpio"]: item["owners"] for item in result["hardware"]["pin_assignments"]}
+        self.assertEqual(len(assignments[12]), 2)
+        self.assertTrue(all(owner["shareable"] for owner in assignments[12]))
+
+    def test_chip_select_gpio_cannot_be_shared_between_devices(self):
+        spec = self.read_spec()
+        second = json.loads(json.dumps(spec["target"]["addons"][0]))
+        second["instance"] = "display1"
+        second["connections"]["dc"]["gpio"] = 16
+        second["connections"]["reset"]["gpio"] = 17
+        spec["target"]["addons"].append(second)
+        self.write_spec(spec)
+        with self.assertRaisesRegex(cgnix_profile.ProfileError, "GPIO10 has conflicting assignments"):
+            cgnix_profile.resolve_profile_set(self.spec_path)
+
+    def test_spi_signal_requires_bus_binding(self):
+        spec = self.read_spec()
+        del spec["target"]["addons"][0]["connections"]["sclk"]["bus"]
+        self.write_spec(spec)
+        with self.assertRaisesRegex(cgnix_profile.ProfileError, "must reference a configured spi bus"):
+            cgnix_profile.resolve_profile_set(self.spec_path)
+
+    def test_separate_headless_profile_resolves_without_addons_or_buses(self):
+        headless_path = self.targets / "yd-esp32-23-headless.profile.json"
+        result = cgnix_profile.resolve_profile_set(headless_path)
+        self.assertEqual(result["target"]["id"], "yd-esp32-23-headless")
+        self.assertEqual(result["hardware"]["devices"], [])
+        self.assertEqual(result["hardware"]["buses"], [])
+        self.assertFalse(result["hardware"]["build_features"]["display"])
+
+
 if __name__ == "__main__":
     unittest.main()
