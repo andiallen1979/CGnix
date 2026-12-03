@@ -93,6 +93,9 @@ def resolve_profile_set(spec_path: Path) -> dict[str, Any]:
     target_id = target.get("id")
     if not isinstance(target_id, str) or not re.fullmatch(r"[a-z0-9][a-z0-9_-]*", target_id):
         raise ProfileError("target.id must contain lowercase letters, digits, '_' or '-'")
+    target_revision = target.get("revision")
+    if not isinstance(target_revision, int) or isinstance(target_revision, bool) or target_revision < 1:
+        raise ProfileError("target.revision must be a positive integer")
 
     soc_path = _safe_target_path(TARGETS_DIR, target.get("soc_profile"), "target.soc_profile")
     board_path = _safe_target_path(TARGETS_DIR, target.get("board_profile"), "target.board_profile")
@@ -100,6 +103,16 @@ def resolve_profile_set(spec_path: Path) -> dict[str, Any]:
     board, board_hash = _read_json(board_path)
     _require_profile(soc, "soc", soc_path)
     _require_profile(board, "board", board_path)
+    for key, profile in (("soc_profile_revision", soc), ("board_profile_revision", board)):
+        expected_revision = target.get(key)
+        actual_revision = profile.get("profile_revision")
+        if not isinstance(expected_revision, int) or isinstance(expected_revision, bool) or expected_revision < 1:
+            raise ProfileError(f"target.{key} must be a positive integer")
+        if actual_revision != expected_revision:
+            raise ProfileError(
+                f"target.{key}={expected_revision} does not match selected {profile.get('profile_type')} "
+                f"profile revision {actual_revision!r}"
+            )
 
     board_soc_path = _safe_target_path(board_path.parent, board.get("soc_profile"), "board.soc_profile")
     if board_soc_path != soc_path:
@@ -127,6 +140,19 @@ def resolve_profile_set(spec_path: Path) -> dict[str, Any]:
         addon_path = _safe_target_path(TARGETS_DIR, entry.get("profile"), f"{label}.profile")
         addon, addon_hash = _read_json(addon_path)
         _require_profile(addon, "addon", addon_path)
+        expected_addon_revision = entry.get("profile_revision")
+        actual_addon_revision = addon.get("profile_revision")
+        if (
+            not isinstance(expected_addon_revision, int)
+            or isinstance(expected_addon_revision, bool)
+            or expected_addon_revision < 1
+        ):
+            raise ProfileError(f"{label}.profile_revision must be a positive integer")
+        if actual_addon_revision != expected_addon_revision:
+            raise ProfileError(
+                f"{label}.profile_revision={expected_addon_revision} does not match selected "
+                f"add-on profile revision {actual_addon_revision!r}"
+            )
         connections = entry.get("connections", {})
         if not isinstance(connections, dict):
             raise ProfileError(f"{label}.connections must be an object")
@@ -779,6 +805,7 @@ def resolve_profile_set(spec_path: Path) -> dict[str, Any]:
         "generator_version": GENERATOR_VERSION,
         "target": {
             "id": target_id,
+            "revision": target_revision,
             "name": target.get("name", target_id),
             "status": target.get("status", "unspecified"),
         },
@@ -787,10 +814,11 @@ def resolve_profile_set(spec_path: Path) -> dict[str, Any]:
             "sha256": target_hash,
         },
         "profiles": {
-            "soc": {"id": soc.get("id"), "path": str(soc_path.relative_to(TARGETS_DIR)), "sha256": soc_hash},
-            "board": {"id": board.get("id"), "path": str(board_path.relative_to(TARGETS_DIR)), "sha256": board_hash},
+            "soc": {"id": soc.get("id"), "revision": soc.get("profile_revision"), "path": str(soc_path.relative_to(TARGETS_DIR)), "sha256": soc_hash},
+            "board": {"id": board.get("id"), "revision": board.get("profile_revision"), "path": str(board_path.relative_to(TARGETS_DIR)), "sha256": board_hash},
             "addons": [
                 {"instance": item["instance"], "id": item["profile"].get("id"),
+                 "revision": item["profile"].get("profile_revision"),
                  "path": str(item["path"].relative_to(TARGETS_DIR)), "sha256": item["sha256"]}
                 for item in resolved_addons
             ],
