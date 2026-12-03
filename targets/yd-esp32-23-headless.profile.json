@@ -1,0 +1,60 @@
+{
+  "schema_version": 2,
+  "profile_model": "cgnix-hardware-profiles-v1",
+  "target": {
+    "id": "yd-esp32-23-headless",
+    "name": "YD-ESP32-23 headless console target",
+    "status": "profile-example-no-addon-devices",
+    "soc_profile": "soc/esp32s3.json",
+    "board_profile": "boards/yd-esp32-23.json",
+    "addons": [],
+    "buses": {},
+    "memory": {
+      "flash": {
+        "size_mb": 16,
+        "mode": "dio",
+        "frequency_mhz": 80
+      },
+      "psram": {
+        "present": true,
+        "size_mb": 8,
+        "type": "octal",
+        "mode": "oct",
+        "frequency_mhz": 40
+      }
+    },
+    "console": {
+      "transport": "usb_serial_jtag",
+      "enabled": true
+    },
+    "build": {
+      "features": {
+        "display": false,
+        "network_wifi": false,
+        "network_ble": false,
+        "shell": true,
+        "diagnostics": true
+      }
+    },
+    "power": {
+      "rails": {
+        "3v3": {
+          "voltage_v": 3.3,
+          "evidence": "YD-ESP32-23 baseline supply configuration"
+        },
+        "gnd": {
+          "role": "ground",
+          "evidence": "board baseline"
+        }
+      }
+    },
+    "evidence": [
+      {
+        "subject": "headless target selection",
+        "class": "architecture-example",
+        "source": "targets/yd-esp32-23.profile.json",
+        "status": "profile example; not built or hardware tested as a separate image"
+      }
+    ]
+  }
+}
