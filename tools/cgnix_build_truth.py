@@ -206,6 +206,7 @@ def write_header(manifest: dict[str, Any], path: Path) -> None:
         "#include <stddef.h>\n"
         f'#define CGNIX_HARDWARE_TRUTH_TARGET_ID {json.dumps(target_id)}\n'
         f'#define CGNIX_HARDWARE_TRUTH_SHA256 {json.dumps(manifest["truth_sheet_sha256"])}\n'
+        f'#define CGNIX_HARDWARE_TRUTH_BUILD_ID {json.dumps(manifest["build_attestation"]["build_identity_sha256"])}\n'
         "static const char cgnix_hardware_truth_json[] =\n"
         f"{c_string};\n"
         "static const size_t cgnix_hardware_truth_json_length = sizeof(cgnix_hardware_truth_json) - 1;\n"
