@@ -7,6 +7,9 @@ on:
       - "tools/cgnix_profile.py"
       - "cgnix"
       - "tests/test_profile_resolution.py"
+      - "components/cgnix_display/**"
+      - "CMakeLists.txt"
+      - "Kconfig.projbuild"
       - ".github/workflows/profile-validation.yml"
   pull_request:
     paths:
@@ -49,6 +52,8 @@ jobs:
       - name: Check command wrapper syntax and profile commands
         run: |
           sh -n cgnix
+          ! grep -Fq '\\n' components/cgnix_display/cgnix_display.c
+          grep -q 'CGNIX_LCD_COLOR_INVERSION' components/cgnix_display/cgnix_display.c
           ./cgnix targets list
           ./cgnix profiles validate --spec targets/yd-esp32-23.profile.json
           ./cgnix profiles resolve --spec targets/yd-esp32-23.profile.json --outdir "$RUNNER_TEMP/cgnix-profile-output"
