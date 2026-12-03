@@ -16,7 +16,8 @@
         "frequency_mhz": 0
       },
       "psram": {
-        "present": false
+        "present": false,
+        "build_enable": false
       }
     },
     "console": {
