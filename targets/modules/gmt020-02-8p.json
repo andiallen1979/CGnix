@@ -1,0 +1,52 @@
+{
+  "profile_schema": 1,
+  "profile_type": "module",
+  "id": "gmt020-02-8p",
+  "manufacturer": "ShenZhen GoldenMorning Electronic Co.,Ltd.",
+  "model": "GMT020-02",
+  "module_marking": "GMT020-02-8P",
+  "pcb_revision": "VER:1.21",
+  "datasheet": {
+    "document": "GMT020-02(1).pdf",
+    "revision": "V1",
+    "date": "2024-01-29"
+  },
+  "controller": "ST7789",
+  "interface_options": ["spi-4wire", "8bit-parallel"],
+  "selected_interface": "spi-4wire",
+  "geometry": {
+    "width": 240,
+    "height": 320,
+    "active_area_mm": [30.60, 40.80],
+    "module_outline_mm": [34.60, 47.80, 2.03]
+  },
+  "electrical": {
+    "vcc_operating_v": [2.6, 3.3],
+    "iovcc_operating_v": [1.65, 3.3],
+    "backlight_forward_v": [3.0, 3.4],
+    "backlight_forward_current_ma_typical": 60
+  },
+  "signals": {
+    "header_order": ["BL", "CS", "DC", "RST", "SDA", "SCL", "VCC", "GND"],
+    "sda_role": "SPI data / MOSI",
+    "scl_role": "SPI clock / SCLK",
+    "backlight_gpio_controlled": false
+  },
+  "integration_quirks": [
+    "CONTEXTS/QUIRKS/gmt020-02-display.md"
+  ],
+  "evidence": [
+    {
+      "subject": "controller, resolution, dimensions and electrical specifications",
+      "source": "GMT020-02(1).pdf, Version V1, 2024-01-29",
+      "class": "manufacturer-documented",
+      "status": "transcribed-to-fact-sheet; retain original datasheet"
+    },
+    {
+      "subject": "current breakout pin wiring and hard-wired backlight",
+      "source": "CONTEXTS/parts/gmt020-02-display.md",
+      "class": "observed-and-project-baseline",
+      "status": "recorded"
+    }
+  ]
+}
