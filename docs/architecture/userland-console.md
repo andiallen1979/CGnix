@@ -140,3 +140,38 @@ Add filesystem, process-control, networking and hardware applets only when the c
 7. Add service dependency/lifecycle management and optional network console transports.
 
 Each step must build and be testable before the next step is layered on.
+
+## Existing embedded OS reference: Apache NuttX on ESP32-S3
+
+Apache NuttX is an implementation reference and a potential source of selectively reusable components. It already has a dedicated Xtensa ESP32-S3 platform port, so CGNIX should study that port before implementing equivalent low-level facilities from scratch.
+
+Primary references:
+- ESP32-S3 platform documentation: https://nuttx.apache.org/docs/latest/platforms/xtensa/esp32s3/index.html
+- ESP32-S3 board/startup documentation: https://nuttx.apache.org/docs/latest/platforms/xtensa/esp32s3/boards/esp32s3-devkit/index.html
+- NuttX source: https://github.com/apache/nuttx
+
+Research targets include:
+- NSH command/shell organization and command registration;
+- startup scripts and staged initialization (`rc.sysinit`, `rcS`);
+- device registration and character-device interfaces;
+- timer/RTC and monotonic-time facilities;
+- UART, USB serial/CDC, I²C, SPI, I²S, ADC, DAC, Wi-Fi, Bluetooth, storage and PSRAM support;
+- filesystem/VFS interfaces, logging, diagnostics and task inspection;
+- ESP32-S3 memory, DMA and peripheral constraints.
+
+The NuttX platform support table is a starting index, not proof that a feature is complete or suitable for the CGNIX board. Check the actual ESP32-S3 implementation, configuration options, driver source, board pin assignments, known limitations and tests for each candidate. In particular, the documented ESP32-S3 table lists LCD support as unavailable while noting SPI support; this does not prevent CGNIX from retaining and generalizing its already-working ST7789 driver.
+
+### Reuse policy
+
+Do not import the whole NuttX operating system or replace the current ESP-IDF/FreeRTOS baseline merely because NuttX has a port. Instead, evaluate each useful implementation independently:
+
+1. identify the exact NuttX source files and dependencies;
+2. confirm the applicable Apache-2.0 license and preserve copyright/license notices;
+3. determine whether the code is hardware-specific, OS-dependent, or portable;
+4. isolate reusable algorithms, protocol code, data structures or driver logic behind CGNIX interfaces;
+5. adapt only what is justified, with attribution and provenance recorded;
+6. build and test the adapted component on the actual YD-ESP32-23 hardware.
+
+NuttX's NSH is a useful shell and command-environment reference, but it is not BusyBox. BusyBox applets, NSH commands and CGNIX applets have different implementation and licensing origins. Compare their behavior and dependencies; do not assume source compatibility or combine code without reviewing licenses.
+
+The goal is to reuse proven work where it fits while keeping CGNIX's own architecture, APIs, service policy, hardware abstraction and resource profiles coherent.
