@@ -1,15 +1,35 @@
-# CGNIX hardware targets
+# CGNIX hardware profile catalog
 
-Each file in this directory describes one concrete board/target using the hardware target specification.
+CGNIX uses three reusable hardware layers plus one selected composed build target:
 
-- `yd-esp32-23.json` — initial ESP32-S3 N16R8 board and existing ST7789 display baseline.
+1. **SoC target** — silicon capabilities and hard restrictions (`targets/soc/`).
+2. **Board target** — exact PCB/clone, population, wiring, power, connectors and board quirks (`targets/boards/`).
+3. **Add-ons** — attached modules and expansion hardware (`targets/addons/`).
 
-The target JSON is intended to become the single source of truth for hardware-dependent build configuration. Do not edit generated build artifacts as a substitute for updating the target specification.
+A composed build target selects one SoC profile, one board profile and zero or more add-ons. The build target is explicit; runtime detection never chooses or silently changes it.
+
+## Catalog
+
+- `soc/esp32s3.json` — initial ESP32-S3 SoC profile draft.
+- `boards/yd-esp32-23.json` — YD-ESP32-23 board variant.
+- `addons/gmt020-02-8p.json` — GMT020-02-8P display add-on.
+- `yd-esp32-23.profile.json` — composed profile-model draft for the current YD board/display combination.
+- `yd-esp32-23.json` — legacy inline target still consumed by the current generator.
+
+The old `modules/gmt020-02-8p.json` is retained as the initial module-profile draft for history; the canonical add-on location is now `addons/`.
+
+## Implementation status
+
+The profile catalog and common envelope schema are architecture/data foundations. The current generator still consumes the legacy inline target format. The composed profile draft is not yet a build input; do not switch the build over until profile resolution, semantic validation and generated-truth integration are implemented and tested.
+
+## Evidence discipline
+
+A syntactically valid profile is not proof that the hardware is electrically safe or physically verified. Incomplete SoC pin data must not be used as a final electrical validator. Keep manufacturer facts, schematic facts, observations, measurements, upstream reports and tested workarounds distinguishable.
 
 Before adding a target, read:
 - `CONTEXTS/README.md`
 - every relevant `CONTEXTS/parts/` fact sheet
 - every relevant `CONTEXTS/QUIRKS/` entry
-- the applicable board schematic, pinout and manufacturer datasheets
+- applicable board schematic, pinout and manufacturer datasheets
 
-A syntactically valid target file is not proof that the hardware is electrically safe or physically verified.
+See `docs/research/hardware-description-models.md` for source-derived architectural ideas and the CGNIX decisions based on them.
