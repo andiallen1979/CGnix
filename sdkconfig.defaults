@@ -10,3 +10,6 @@ CONFIG_SPIRAM_SPEED_40M=y
 
 # Interactive command console over the ESP32-S3 native USB Serial/JTAG port.
 CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=y
+
+# Board-profile display backend; set n for a headless build.
+CONFIG_CGNIX_DISPLAY_ENABLE=y
