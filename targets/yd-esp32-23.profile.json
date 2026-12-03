@@ -1,0 +1,50 @@
+{
+  "schema_version": 2,
+  "profile_model": "cgnix-hardware-profiles-v1",
+  "target": {
+    "id": "yd-esp32-23",
+    "name": "YD-ESP32-23 with GMT020-02-8P display",
+    "status": "fact-sheet-backed-baseline",
+    "soc_profile": "soc/esp32s3.json",
+    "board_profile": "boards/yd-esp32-23.json",
+    "addons": [
+      {
+        "profile": "addons/gmt020-02-8p.json",
+        "instance": "display0",
+        "enabled": true,
+        "connections": {
+          "sclk": {"bus": "spi2", "gpio": 12},
+          "mosi": {"bus": "spi2", "gpio": 11},
+          "cs": {"gpio": 10},
+          "dc": {"gpio": 9},
+          "reset": {"gpio": 14},
+          "vcc": {"rail": "3v3"},
+          "gnd": {"rail": "gnd"},
+          "backlight": {"connection": "module-hardwired"}
+        }
+      }
+    ],
+    "memory": {
+      "flash": {"size_mb": 16, "mode": "dio", "frequency_mhz": 80},
+      "psram": {"present": true, "size_mb": 8, "type": "octal", "mode": "oct", "frequency_mhz": 40}
+    },
+    "console": {"transport": "usb_serial_jtag", "enabled": true},
+    "build": {
+      "features": {
+        "display": true,
+        "network_wifi": false,
+        "network_ble": false,
+        "shell": true,
+        "diagnostics": true
+      }
+    },
+    "evidence": [
+      {
+        "subject": "current YD-ESP32-23 hardware and display baseline",
+        "class": "project-fact-sheets-and-existing-working-source",
+        "source": "CONTEXTS/parts/yd-esp32-23.md; CONTEXTS/parts/gmt020-02-display.md",
+        "status": "profile-composition-draft; legacy inline target remains current generator input"
+      }
+    ]
+  }
+}
