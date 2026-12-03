@@ -13,22 +13,61 @@
         "instance": "display0",
         "enabled": true,
         "connections": {
-          "sclk": {"bus": "spi2", "gpio": 12},
-          "mosi": {"bus": "spi2", "gpio": 11},
-          "cs": {"gpio": 10},
-          "dc": {"gpio": 9},
-          "reset": {"gpio": 14},
-          "vcc": {"rail": "3v3"},
-          "gnd": {"rail": "gnd"},
-          "backlight": {"connection": "module-hardwired"}
+          "sclk": {
+            "bus": "spi2",
+            "gpio": 12
+          },
+          "mosi": {
+            "bus": "spi2",
+            "gpio": 11
+          },
+          "cs": {
+            "gpio": 10
+          },
+          "dc": {
+            "gpio": 9
+          },
+          "reset": {
+            "gpio": 14
+          },
+          "vcc": {
+            "rail": "3v3"
+          },
+          "gnd": {
+            "rail": "gnd"
+          },
+          "backlight": {
+            "connection": "module-hardwired"
+          },
+          "iovcc": {
+            "rail": "3v3",
+            "via": "shared-with-vcc-on-this-module"
+          }
+        },
+        "driver": {
+          "build": true,
+          "boot_enable": true
         }
       }
     ],
     "memory": {
-      "flash": {"size_mb": 16, "mode": "dio", "frequency_mhz": 80},
-      "psram": {"present": true, "size_mb": 8, "type": "octal", "mode": "oct", "frequency_mhz": 40}
+      "flash": {
+        "size_mb": 16,
+        "mode": "dio",
+        "frequency_mhz": 80
+      },
+      "psram": {
+        "present": true,
+        "size_mb": 8,
+        "type": "octal",
+        "mode": "oct",
+        "frequency_mhz": 40
+      }
     },
-    "console": {"transport": "usb_serial_jtag", "enabled": true},
+    "console": {
+      "transport": "usb_serial_jtag",
+      "enabled": true
+    },
     "build": {
       "features": {
         "display": true,
