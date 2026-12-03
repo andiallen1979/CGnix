@@ -1,90 +1,97 @@
 #include <stdio.h>
 #include <string.h>
-
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
-
 #include "esp_console.h"
 #include "esp_err.h"
 #include "esp_heap_caps.h"
 #include "esp_system.h"
 #include "esp_log.h"
-
+#include "esp_timer.h"
 #include "cgnix_display.h"
+#include "cgnix_console.h"
 
-static const char *TAG = "cgnix";
+static const char *TAG="cgnix";
 
-static int cmd_uname(int argc, char **argv)
+static int cmd_uname(int argc,char **argv)
 {
-    (void) argc;
-    (void) argv;
-    printf("CGNIX 0.1 | ESP-IDF | ESP32-S3 | FreeRTOS\n");
+    (void)argc;(void)argv;
+    cgnix_console_printf("CGNIX 0.2 | ESP-IDF | ESP32-S3 | FreeRTOS\n");
     return 0;
 }
-
-static int cmd_mem(int argc, char **argv)
+static int cmd_version(int argc,char **argv)
 {
-    (void) argc;
-    (void) argv;
-    printf("Heap free:       %u bytes\n", (unsigned) esp_get_free_heap_size());
-    printf("Heap minimum:    %u bytes\n", (unsigned) esp_get_minimum_free_heap_size());
-    printf("Internal free:   %u bytes\n",
-           (unsigned) heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT));
-    printf("DMA-capable:     %u bytes\n",
-           (unsigned) heap_caps_get_free_size(MALLOC_CAP_DMA));
-    printf("PSRAM free:      %u bytes\n",
-           (unsigned) heap_caps_get_free_size(MALLOC_CAP_SPIRAM));
+    (void)argc;(void)argv;
+    cgnix_console_printf("CGNIX development firmware 0.2\nTarget: ESP32-S3\nRuntime: ESP-IDF / FreeRTOS\n");
     return 0;
 }
-
-static int cmd_ps(int argc, char **argv)
+static int cmd_uptime(int argc,char **argv)
 {
-    (void) argc;
-    (void) argv;
-    printf("Running FreeRTOS tasks: %u\n", (unsigned) uxTaskGetNumberOfTasks());
-    printf("Current task: %s\n", pcTaskGetName(NULL));
+    (void)argc;(void)argv;
+    uint64_t seconds=(uint64_t)(esp_timer_get_time()/1000000LL);
+    cgnix_console_printf("Uptime: %llu days %02llu:%02llu:%02llu\n",
+        (unsigned long long)(seconds/86400),
+        (unsigned long long)((seconds/3600)%24),
+        (unsigned long long)((seconds/60)%60),
+        (unsigned long long)(seconds%60));
     return 0;
 }
-
-static int cmd_screen(int argc, char **argv)
+static int cmd_mem(int argc,char **argv)
 {
-    if (argc == 1 || strcmp(argv[1], "black") == 0) {
-        esp_err_t err = cgnix_display_set_enabled(true);
-        if (err == ESP_OK) err = cgnix_display_clear();
-        if (err != ESP_OK) {
-            printf("screen: %s\n", esp_err_to_name(err));
-            return 1;
-        }
-        puts("Display cleared to black.");
+    (void)argc;(void)argv;
+    cgnix_console_printf("Heap free:       %u bytes\n",(unsigned)esp_get_free_heap_size());
+    cgnix_console_printf("Heap minimum:    %u bytes\n",(unsigned)esp_get_minimum_free_heap_size());
+    cgnix_console_printf("Internal free:   %u bytes\n",(unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL|MALLOC_CAP_8BIT));
+    cgnix_console_printf("DMA-capable:     %u bytes\n",(unsigned)heap_caps_get_free_size(MALLOC_CAP_DMA));
+    cgnix_console_printf("PSRAM free:      %u bytes\n",(unsigned)heap_caps_get_free_size(MALLOC_CAP_SPIRAM));
+    return 0;
+}
+static int cmd_ps(int argc,char **argv)
+{
+    (void)argc;(void)argv;
+    cgnix_console_printf("Running FreeRTOS tasks: %u\n",(unsigned)uxTaskGetNumberOfTasks());
+    cgnix_console_printf("Current task: %s\n",pcTaskGetName(NULL));
+    return 0;
+}
+static int cmd_screen(int argc,char **argv)
+{
+    if(argc==1 || strcmp(argv[1],"status")==0) {
+        cgnix_console_printf("Display: %s\n",cgnix_display_is_ready()?"enabled":"unavailable or disabled");
         return 0;
     }
-    if (strcmp(argv[1], "on") == 0) {
-        esp_err_t err = cgnix_display_set_enabled(true);
-        if (err != ESP_OK) {
-            printf("screen: %s\n", esp_err_to_name(err));
-            return 1;
-        }
-        puts("Display output enabled.");
+    if(strcmp(argv[1],"black")==0) {
+        esp_err_t err=cgnix_display_set_enabled(true);
+        if(err==ESP_OK) err=cgnix_display_clear();
+        if(err==ESP_OK) cgnix_console_clear();
+        if(err!=ESP_OK) { cgnix_console_printf("screen: %s\n",esp_err_to_name(err)); return 1; }
         return 0;
     }
-    if (strcmp(argv[1], "off") == 0) {
-        esp_err_t err = cgnix_display_set_enabled(false);
-        if (err != ESP_OK) {
-            printf("screen: %s\n", esp_err_to_name(err));
-            return 1;
-        }
-        puts("Display output disabled (backlight remains powered).");
+    if(strcmp(argv[1],"on")==0) {
+        esp_err_t err=cgnix_display_set_enabled(true);
+        if(err==ESP_OK) cgnix_console_refresh();
+        if(err!=ESP_OK) { cgnix_console_printf("screen: %s\n",esp_err_to_name(err)); return 1; }
+        cgnix_console_printf("Display output enabled.\n");
         return 0;
     }
-    puts("Usage: screen [black|on|off]");
+    if(strcmp(argv[1],"off")==0) {
+        esp_err_t err=cgnix_display_set_enabled(false);
+        if(err!=ESP_OK) { cgnix_console_printf("screen: %s\n",esp_err_to_name(err)); return 1; }
+        cgnix_console_printf("Display output disabled; hard-wired backlight remains powered.\n");
+        return 0;
+    }
+    cgnix_console_printf("Usage: screen [status|black|on|off]\n");
     return 1;
 }
-
-static int cmd_reboot(int argc, char **argv)
+static int cmd_clear(int argc,char **argv)
 {
-    (void) argc;
-    (void) argv;
-    puts("Restarting CGNIX...");
+    (void)argc;(void)argv;
+    cgnix_console_clear();
+    return 0;
+}
+static int cmd_reboot(int argc,char **argv)
+{
+    (void)argc;(void)argv;
+    cgnix_console_printf("Restarting CGNIX...\n");
     fflush(stdout);
     vTaskDelay(pdMS_TO_TICKS(100));
     esp_restart();
@@ -93,51 +100,52 @@ static int cmd_reboot(int argc, char **argv)
 
 static void register_commands(void)
 {
-    const esp_console_cmd_t commands[] = {
-        { .command = "uname", .help = "Show CGNIX and platform information", .func = &cmd_uname },
-        { .command = "mem", .help = "Show heap and memory availability", .func = &cmd_mem },
-        { .command = "ps", .help = "Show FreeRTOS task count and current task", .func = &cmd_ps },
-        { .command = "screen", .help = "Control or clear the display", .func = &cmd_screen },
-        { .command = "reboot", .help = "Restart the device", .func = &cmd_reboot },
+    const esp_console_cmd_t commands[]={
+        {.command="uname",.help="Show OS and platform identity",.func=&cmd_uname},
+        {.command="version",.help="Show firmware version and runtime",.func=&cmd_version},
+        {.command="uptime",.help="Show time since boot",.func=&cmd_uptime},
+        {.command="mem",.help="Show heap, internal RAM, DMA RAM and PSRAM",.func=&cmd_mem},
+        {.command="ps",.help="Show FreeRTOS task count and current task",.func=&cmd_ps},
+        {.command="screen",.help="Inspect or control the display",.func=&cmd_screen},
+        {.command="clear",.help="Clear console scrollback and display",.func=&cmd_clear},
+        {.command="reboot",.help="Restart the device",.func=&cmd_reboot},
     };
-
     ESP_ERROR_CHECK(esp_console_register_help_command());
-    for (size_t i = 0; i < sizeof(commands) / sizeof(commands[0]); ++i) {
+    for(size_t i=0;i<sizeof(commands)/sizeof(commands[0]);++i)
         ESP_ERROR_CHECK(esp_console_cmd_register(&commands[i]));
-    }
 }
 
 static void start_console(void)
 {
-    esp_console_repl_config_t repl_config = ESP_CONSOLE_REPL_CONFIG_DEFAULT();
-    repl_config.prompt = "cgnix> ";
-    repl_config.max_cmdline_length = 256;
-
-    esp_console_dev_usb_serial_jtag_config_t device_config =
+    esp_console_repl_config_t repl_config=ESP_CONSOLE_REPL_CONFIG_DEFAULT();
+    repl_config.prompt="cgnix> ";
+    repl_config.max_cmdline_length=256;
+    esp_console_dev_usb_serial_jtag_config_t device_config=
         ESP_CONSOLE_DEV_USB_SERIAL_JTAG_CONFIG_DEFAULT();
-
-    esp_console_repl_t *repl = NULL;
-    ESP_ERROR_CHECK(esp_console_new_repl_usb_serial_jtag(
-        &device_config, &repl_config, &repl));
+    esp_console_repl_t *repl=NULL;
+    ESP_ERROR_CHECK(esp_console_new_repl_usb_serial_jtag(&device_config,&repl_config,&repl));
     ESP_ERROR_CHECK(esp_console_start_repl(repl));
 }
 
 void app_main(void)
 {
-    ESP_LOGI(TAG, "Starting CGNIX on ESP32-S3");
-
-    esp_err_t display_err = cgnix_display_init();
-    if (display_err != ESP_OK) {
-        ESP_LOGE(TAG, "Display initialization failed: %s", esp_err_to_name(display_err));
-        /* The console remains available even if the optional display fails. */
+    cgnix_console_init();
+    cgnix_console_write("CGNIX booting...\n");
+#if CONFIG_CGNIX_DISPLAY_ENABLE
+    esp_err_t display_err=cgnix_display_init();
+    if(display_err!=ESP_OK) {
+        ESP_LOGW(TAG,"Optional display unavailable: %s",esp_err_to_name(display_err));
+        cgnix_console_printf("Display unavailable: %s\n",esp_err_to_name(display_err));
     } else {
-        ESP_LOGI(TAG, "ST7789 initialized; screen cleared to black");
+        cgnix_console_write("Display driver: ST7789 / GMT020-02\n");
+        cgnix_console_refresh();
     }
-
-    esp_console_config_t console_config = ESP_CONSOLE_CONFIG_DEFAULT();
+#else
+    cgnix_console_write("Display disabled by configuration; running headless.\n");
+#endif
+    esp_console_config_t console_config=ESP_CONSOLE_CONFIG_DEFAULT();
     ESP_ERROR_CHECK(esp_console_init(&console_config));
     register_commands();
+    cgnix_console_write("USB Serial/JTAG console ready. Type help.\n");
     start_console();
-
-    ESP_LOGI(TAG, "CGNIX command console ready");
 }
