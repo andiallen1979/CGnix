@@ -1,0 +1,28 @@
+{
+  "profile_schema": 1,
+  "profile_type": "board",
+  "id": "replace-with-board-id",
+  "manufacturer": "replace-with-board-manufacturer",
+  "model": "replace-with-exact-board-model",
+  "pcb_revision": "replace-with-physical-revision",
+  "soc_profile": "../soc/replace-with-soc-profile.json",
+  "module_marking": "record-exact-module-shield-marking",
+  "status": "draft",
+  "connectors": {
+    "inventory_status": "not-reviewed",
+    "items": []
+  },
+  "usb": {
+    "connectors": [],
+    "jumpers": {}
+  },
+  "pins": {
+    "reservations": [],
+    "board_devices": []
+  },
+  "memory_population": {},
+  "power": {},
+  "quirks": [],
+  "source_documents": [],
+  "evidence": []
+}
