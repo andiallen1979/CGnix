@@ -1,0 +1,10 @@
+menu "CGNIX configuration"
+
+config CGNIX_DISPLAY_ENABLE
+    bool "Enable configured display backend"
+    default y
+    help
+        Initialize the board-profile display backend at boot. Disable this
+        option for a headless build. USB Serial/JTAG console remains available.
+
+endmenu
