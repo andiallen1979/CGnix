@@ -1,0 +1,27 @@
+{
+  "profile_schema": 1,
+  "profile_type": "soc",
+  "id": "replace-with-soc-id",
+  "vendor": "replace-with-vendor",
+  "part": "replace-with-exact-soc-part",
+  "architecture": "replace-with-architecture",
+  "idf_target": null,
+  "status": "draft",
+  "capability_groups": [],
+  "constraints": {
+    "gpio": {
+      "bonded_gpio_ranges": [],
+      "strap_pins": [],
+      "usb_serial_jtag_default_pins": [],
+      "jtag_default_pins": [],
+      "uart0_default_pins": [],
+      "spi0_flash_psram_caution_pins": [],
+      "octal_flash_psram_caution_pins": [],
+      "pin_details_status": "not-reviewed"
+    }
+  },
+  "memory": {},
+  "peripherals": {},
+  "errata": [],
+  "evidence": []
+}
