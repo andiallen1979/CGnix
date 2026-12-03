@@ -27,7 +27,10 @@
         "console",
         "build",
         "power",
-        "buses"
+        "buses",
+        "revision",
+        "soc_profile_revision",
+        "board_profile_revision"
       ],
       "properties": {
         "id": {
@@ -59,7 +62,8 @@
               "present",
               "connected",
               "driver",
-              "connections"
+              "connections",
+              "profile_revision"
             ],
             "properties": {
               "profile": {
@@ -126,6 +130,10 @@
                   },
                   "additionalProperties": true
                 }
+              },
+              "profile_revision": {
+                "type": "integer",
+                "minimum": 1
               }
             },
             "additionalProperties": true
@@ -298,6 +306,18 @@
             },
             "additionalProperties": true
           }
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "soc_profile_revision": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "board_profile_revision": {
+          "type": "integer",
+          "minimum": 1
         }
       },
       "additionalProperties": true
