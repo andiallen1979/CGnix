@@ -1,0 +1,61 @@
+{
+  "profile_schema": 1,
+  "profile_type": "addon",
+  "id": "gmt020-02-8p",
+  "manufacturer": "ShenZhen GoldenMorning Electronic Co.,Ltd.",
+  "model": "GMT020-02",
+  "module_marking": "GMT020-02-8P",
+  "pcb_revision": "VER:1.21",
+  "status": "fact-sheet-backed",
+  "source_documents": [
+    {
+      "document": "GMT020-02(1).pdf",
+      "revision": "V1",
+      "date": "2024-01-29",
+      "fact_sheet": "CONTEXTS/parts/gmt020-02-display.md"
+    }
+  ],
+  "device": {
+    "class": "display",
+    "controller": "st7789",
+    "compatible": ["sitronix,st7789"],
+    "interfaces": ["spi-4wire", "8bit-parallel"],
+    "selected_interface": "spi-4wire"
+  },
+  "requirements": {
+    "signals": [
+      {"name": "sclk", "direction": "input", "role": "spi-clock"},
+      {"name": "mosi", "direction": "input", "role": "spi-data"},
+      {"name": "cs", "direction": "input", "role": "chip-select", "active_level": "low"},
+      {"name": "dc", "direction": "input", "role": "data-command"},
+      {"name": "reset", "direction": "input", "role": "reset"},
+      {"name": "vcc", "role": "power", "voltage_v": [2.6, 3.3]},
+      {"name": "iovcc", "role": "logic-power", "voltage_v": [1.65, 3.3]},
+      {"name": "gnd", "role": "ground"},
+      {"name": "backlight", "role": "backlight", "gpio_control_optional": true}
+    ],
+    "geometry": {"width": 240, "height": 320, "rotation_default": 0},
+    "pixel_formats": ["rgb565"],
+    "backlight": {
+      "present": true,
+      "control": "module-dependent",
+      "current_assembly": "hard-wired-not-gpio-controlled"
+    }
+  },
+  "quirks": [
+    {
+      "id": "scl-label-is-spi-clock",
+      "reference": "CONTEXTS/QUIRKS/gmt020-02-display.md#1-the-breakouts-scl-pin-is-spi-clock-not-i2c",
+      "status": "manufacturer-documented"
+    },
+    {
+      "id": "backlight-hard-wired-on-current-assembly",
+      "reference": "CONTEXTS/QUIRKS/gmt020-02-display.md#2-backlight-is-hard-wired-in-the-current-assembly",
+      "status": "observed"
+    }
+  ],
+  "driver": {
+    "implementation": "components/cgnix_display",
+    "status": "existing-project-driver-baseline; generated-profile-integration-pending"
+  }
+}
