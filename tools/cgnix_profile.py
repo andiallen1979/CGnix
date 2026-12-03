@@ -920,7 +920,15 @@ def _build_inputs(manifest: dict[str, Any]) -> dict[str, Any]:
 def configure_profile_set(manifest: dict[str, Any], outdir: Path, resolution_outdir: Path | None = None) -> dict[str, Any]:
     """Generate profile-derived ESP-IDF configuration without compiling firmware."""
     build = _build_inputs(manifest)
+    hw = manifest["hardware"]
+    memory = hw["memory"]
     outdir.mkdir(parents=True, exist_ok=True)
+    # Never allow a previous target's attested profile to leak into a new
+    # configuration pass. The matching sdkconfig must be reconfigured and
+    # attested again before the new header is generated.
+    stale_truth_header = outdir / "cgnix_hardware_truth.h"
+    if stale_truth_header.exists():
+        stale_truth_header.unlink()
     sdk_name = f'sdkconfig.{build["target_id"]}.{manifest["source_spec"]["sha256"][:16]}'
     (outdir / "sdkconfig.defaults.generated").write_text(
         build["sdkconfig_defaults"], encoding="utf-8"
