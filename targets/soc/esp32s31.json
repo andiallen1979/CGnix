@@ -8,27 +8,46 @@
   "instruction_set": "RV32IMAFC with vendor extensions; verify toolchain ABI against current SDK",
   "status": "research-profile-only; not a supported CGNIX build target",
   "runtime_classes": {
-    "high_performance": {"cores": 2, "maximum_frequency_mhz": 320},
-    "low_power": {"cores": 1, "maximum_frequency_mhz": 40}
+    "high_performance": {
+      "cores": 2,
+      "maximum_frequency_mhz": 320
+    },
+    "low_power": {
+      "cores": 1,
+      "maximum_frequency_mhz": 40
+    }
   },
   "memory": {
     "hp_sram_kb": 512,
     "lp_sram_kb": 32,
     "rom_kb": 320,
-    "psram": {"interface": "250MHz 8-bit DDR", "in_package": true, "capacity": "module/package dependent"}
+    "psram": {
+      "interface": "250MHz 8-bit DDR",
+      "in_package": true,
+      "capacity": "module/package dependent"
+    }
   },
   "address_translation": "Sv32 MMU",
-  "gpio": {
-    "programmable_gpio_count": 60,
-    "strapping_pins": 4,
-    "flash_connection_pins": 6,
-    "pin_mux_table": "not yet transcribed"
-  },
   "capability_groups": [
-    "riscv-mmu", "dual-core-hp", "low-power-core", "simd",
-    "wifi-6", "bluetooth-le-5.4", "bluetooth-classic", "ieee-802.15.4",
-    "gigabit-ethernet-mac", "usb-2-high-speed-otg", "usb-serial-jtag",
-    "i2s", "sdio", "twai-can-fd", "lcd", "camera", "jpeg", "ppa", "2d-dma"
+    "riscv-mmu",
+    "dual-core-hp",
+    "low-power-core",
+    "simd",
+    "wifi-6",
+    "bluetooth-le-5.4",
+    "bluetooth-classic",
+    "ieee-802.15.4",
+    "gigabit-ethernet-mac",
+    "usb-2-high-speed-otg",
+    "usb-serial-jtag",
+    "i2s",
+    "sdio",
+    "twai-can-fd",
+    "lcd",
+    "camera",
+    "jpeg",
+    "ppa",
+    "2d-dma"
   ],
   "linux": {
     "downstream_port": "https://github.com/espressif/linux",
@@ -57,5 +76,43 @@
       "source": "https://github.com/espressif/linux",
       "status": "developer preview; no production or ABI stability guarantee"
     }
-  ]
+  ],
+  "constraints": {
+    "gpio": {
+      "programmable_gpio_count": 60,
+      "strapping_pin_count": 4,
+      "flash_connection_pin_count": 6,
+      "pin_mux_table_status": "not-transcribed-from-production-documentation",
+      "bonded_gpio_ranges_status": "not-established",
+      "notes": "Preliminary profile only. Do not validate physical GPIO assignments against this record until exact package and production pin tables are transcribed."
+    },
+    "memory_pins": {
+      "count": 6,
+      "mapping_status": "not-established-from-production-datasheet"
+    }
+  },
+  "peripherals": {
+    "inventory_status": "preliminary-datasheet-feature-groups-only; controller instances, pin routing and board PHY/connector requirements not transcribed",
+    "capabilities": [
+      "riscv-mmu",
+      "dual-core-hp",
+      "low-power-core",
+      "simd",
+      "wifi-6",
+      "bluetooth-le-5.4",
+      "bluetooth-classic",
+      "ieee-802.15.4",
+      "gigabit-ethernet-mac",
+      "usb-2-high-speed-otg",
+      "usb-serial-jtag",
+      "i2s",
+      "sdio",
+      "twai-can-fd",
+      "lcd",
+      "camera",
+      "jpeg",
+      "ppa",
+      "2d-dma"
+    ]
+  }
 }
