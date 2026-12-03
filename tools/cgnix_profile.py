@@ -819,7 +819,7 @@ def _build_inputs(manifest: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def configure_profile_set(manifest: dict[str, Any], outdir: Path) -> dict[str, Any]:
+def configure_profile_set(manifest: dict[str, Any], outdir: Path, resolution_outdir: Path | None = None) -> dict[str, Any]:
     """Generate profile-derived ESP-IDF configuration without compiling firmware."""
     build = _build_inputs(manifest)
     outdir.mkdir(parents=True, exist_ok=True)
@@ -847,7 +847,7 @@ def configure_profile_set(manifest: dict[str, Any], outdir: Path) -> dict[str, A
     (outdir / "cgnix-build-configuration.json").write_text(
         json.dumps(build_record, indent=2, sort_keys=True) + "\n", encoding="utf-8"
     )
-    write_outputs(manifest, ROOT / "build" / "profile-resolution")
+    write_outputs(manifest, resolution_outdir or (ROOT / "build" / "profile-resolution"))
     return build_record
 
 
