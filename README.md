@@ -32,18 +32,20 @@ The current firmware milestone is ESP-IDF / FreeRTOS startup, a USB Serial/JTAG 
 | VCC | 3.3 V |
 | GND | GND |
 
-The ST7789 settings retained from the working smoke test are SPI2, 10 MHz, RGB565, RGB element order, color inversion enabled, 240x320 geometry, and 40-line DMA stripes. The display is cleared to black during startup. Since BL is hard-wired, firmware can blank the pixels but cannot physically switch off the backlight.
+The current board-profile ST7789 backend uses SPI2, 10 MHz, RGB565, RGB element order, color inversion enabled, 240x320 geometry, and 40-line DMA stripes. A compact 6x8 text renderer presents 40 columns by 40 rows. The display backend can be excluded at build time with `CONFIG_CGNIX_DISPLAY_ENABLE=n`; a failed optional display initialization does not stop USB console startup. The display is cleared to black during startup. Since BL is hard-wired, firmware can blank the pixels but cannot physically switch off the backlight.
 
 ### Console
 
-The command REPL uses the ESP32-S3 USB Serial/JTAG peripheral. The configured prompt is `cgnix> `.
+The command REPL uses the ESP32-S3 USB Serial/JTAG peripheral. The configured prompt is `cgnix> `. Command output is sent through a bounded shared scrollback buffer and mirrored to the configured display when it is active. USB Serial/JTAG remains the independent administration path.
 
 Initial commands:
 - `help` — list commands
-- `uname` — show CGNIX/platform information
+- `uname` / `version` — show OS and firmware identity
+- `uptime` — show time since boot
 - `mem` — report heap, internal RAM, DMA RAM and PSRAM
 - `ps` — report FreeRTOS task count and current task
-- `screen [black|on|off]` — clear the screen or enable/disable panel output
+- `screen [status|black|on|off]` — inspect or control panel output
+- `clear` — clear console scrollback and display
 - `reboot` — restart the board
 
 `screen off` disables panel output; it cannot turn off the hard-wired backlight. `screen black` restores the black idle screen.
