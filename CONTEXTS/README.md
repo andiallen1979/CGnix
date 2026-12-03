@@ -4,15 +4,16 @@ This directory is the hardware and project-context index for CGNIX. It is part o
 
 ## Mandatory context-refresh directive
 
-Before changing firmware, pin assignments, peripheral drivers, electrical interfaces, board support, or hardware-related configuration:
+Before changing firmware, pin assignments, peripheral drivers, electrical interfaces, board support, hardware-related configuration, or platform capability declarations:
 
 1. Read this file.
-2. Read **every current fact sheet and source note** under `CONTEXTS/`, including every file under `CONTEXTS/parts/`.
+2. Read **every current fact sheet and source note** under `CONTEXTS/`, including every file under `CONTEXTS/parts/` and `CONTEXTS/QUIRKS/`.
 3. Read the original manufacturer/vendor documents linked or named by those fact sheets whenever they are present in the repository or supplied in the active conversation.
 4. Check the board schematic and pinout before assigning or repurposing a GPIO.
 5. Compare proposed changes against the currently recorded working hardware baseline and the source code.
 6. If a required document is missing, unreadable, ambiguous, or does not match the physical revision, stop and ask for it. Do not fill gaps by guessing.
 7. When new hardware is introduced, add its manufacturer documentation and a fact sheet here before relying on it in implementation.
+8. When a hardware quirk, workaround, anomaly, limitation or revision-specific hazard is discovered, add or update its entry under `CONTEXTS/QUIRKS/` with evidence and verification status.
 
 ## Evidence and revision rules
 
@@ -22,6 +23,7 @@ Before changing firmware, pin assignments, peripheral drivers, electrical interf
 - Record discrepancies between the physical board, schematic, silkscreen, and datasheet. Resolve them explicitly.
 - Keep original source documents unchanged. Store project notes separately.
 - Do not claim a feature or electrical limit is verified unless it has been measured or demonstrated on the actual hardware.
+- Keep unresolved quirks visible during development; do not bury them in generic comments or silently convert them into assumptions.
 
 ## Current known hardware
 
