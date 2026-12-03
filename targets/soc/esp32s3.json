@@ -327,7 +327,22 @@
     },
     "io_mux": {
       "direct_routes_available": true,
-      "notes": "Selected high-speed signals can bypass the GPIO matrix through direct IO MUX routes. Direct route validation requires a signal-to-pin mapping table; this profile does not yet contain the complete table."
+      "notes": "Selected high-speed signals can bypass the GPIO matrix through direct IO MUX routes. Direct route validation requires a signal-to-pin mapping table; this profile does not yet contain the complete table.",
+      "direct_signal_routes": [],
+      "direct_routes_status": "not-transcribed"
+    },
+    "power_domains": {
+      "vdd_spi_select_strap_gpio": 45,
+      "pins_with_conditional_vdd_spi_or_cpu_supply": [
+        33,
+        34,
+        35,
+        36,
+        37,
+        47,
+        48
+      ],
+      "notes": "Actual supply domain depends on chip/module power configuration and strap/eFuse state; verify at board level."
     }
   }
 }
