@@ -11,6 +11,7 @@ A composed build target selects one SoC profile, one board profile and zero or m
 ## Catalog
 
 - `soc/esp32s3.json` — initial ESP32-S3 SoC profile draft.
+- `soc/esp32s31.json` — research-only future SoC profile; not a supported CGNIX build target.
 - `boards/yd-esp32-23.json` — YD-ESP32-23 board variant.
 - `addons/gmt020-02-8p.json` — GMT020-02-8P display add-on.
 - `yd-esp32-23.profile.json` — composed profile-model draft for the current YD board/display combination.
@@ -31,5 +32,7 @@ Before adding a target, read:
 - every relevant `CONTEXTS/parts/` fact sheet
 - every relevant `CONTEXTS/QUIRKS/` entry
 - applicable board schematic, pinout and manufacturer datasheets
+
+The ESP32-S31 profile is explicitly research-only. Espressif's Linux branch is a developer preview; it is retained as a future platform reference, not a current CGNIX target. See `docs/research/esp32s31-platform-profile.md`.
 
 See `docs/research/hardware-description-models.md` for source-derived architectural ideas and the CGNIX decisions based on them.
