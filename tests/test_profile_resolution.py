@@ -355,5 +355,34 @@ class ProfileResolutionTests(unittest.TestCase):
         self.assertTrue(any("GPIO48" in warning and "VDD_SPI/CPU" in warning for warning in warnings))
 
 
+    def test_soc_profile_revision_must_match_target_lock(self):
+        spec = self.read_spec()
+        spec["target"]["soc_profile_revision"] = 2
+        self.write_spec(spec)
+        with self.assertRaisesRegex(cgnix_profile.ProfileError, "does not match selected soc profile revision"):
+            cgnix_profile.resolve_profile_set(self.spec_path)
+
+    def test_board_profile_revision_must_match_target_lock(self):
+        spec = self.read_spec()
+        spec["target"]["board_profile_revision"] = 2
+        self.write_spec(spec)
+        with self.assertRaisesRegex(cgnix_profile.ProfileError, "does not match selected board profile revision"):
+            cgnix_profile.resolve_profile_set(self.spec_path)
+
+    def test_addon_profile_revision_must_match_target_lock(self):
+        spec = self.read_spec()
+        spec["target"]["addons"][0]["profile_revision"] = 2
+        self.write_spec(spec)
+        with self.assertRaisesRegex(cgnix_profile.ProfileError, "does not match selected add-on profile revision"):
+            cgnix_profile.resolve_profile_set(self.spec_path)
+
+    def test_profile_revisions_are_embedded_in_resolved_truth(self):
+        result = cgnix_profile.resolve_profile_set(self.spec_path)
+        self.assertEqual(result["target"]["revision"], 1)
+        self.assertEqual(result["profiles"]["soc"]["revision"], 1)
+        self.assertEqual(result["profiles"]["board"]["revision"], 1)
+        self.assertEqual(result["profiles"]["addons"][0]["revision"], 1)
+
+
 if __name__ == "__main__":
     unittest.main()
