@@ -100,5 +100,42 @@
       "designation": "R8",
       "evidence_status": "module-marking-and-existing-build-baseline"
     }
-  }
+  },
+  "quirks": [
+    {
+      "id": "dual-usb-c-connectors",
+      "reference": "CONTEXTS/QUIRKS/yd-esp32-23.md#1-two-usb-c-connectors-are-different-interfaces",
+      "status": "board-source-documented"
+    },
+    {
+      "id": "in-out-vbus-5vin-jumper",
+      "reference": "CONTEXTS/QUIRKS/yd-esp32-23.md#2-in-out-jumper-affects-usb-vbus-and-5vin-power-path",
+      "status": "board-source-documented-not-independently-measured"
+    },
+    {
+      "id": "usb-otg-vbus-bridge-jumper",
+      "reference": "CONTEXTS/QUIRKS/yd-esp32-23.md#3-usb-otg-jumper-ties-the-two-usb-c-vbus-lines",
+      "status": "board-source-documented-not-independently-measured"
+    },
+    {
+      "id": "rgb-addressable-led-gpio48",
+      "reference": "CONTEXTS/QUIRKS/yd-esp32-23.md#4-rgb-led-requires-addressable-led-signaling",
+      "status": "upstream-board-source-reported-not-verified-on-unit"
+    },
+    {
+      "id": "5v-pin-voltage-report",
+      "reference": "CONTEXTS/QUIRKS/yd-esp32-23.md#5-5v-pin-may-not-be-5v-on-every-board",
+      "status": "reported-unverified"
+    },
+    {
+      "id": "schematic-jumper-omissions",
+      "reference": "CONTEXTS/QUIRKS/yd-esp32-23.md#6-upstream-schematic-omits-jumper-details",
+      "status": "documented-source-limitation"
+    },
+    {
+      "id": "jumper-default-state",
+      "reference": "CONTEXTS/QUIRKS/yd-esp32-23.md#7-jumper-default-state-is-not-guaranteed-by-the-source",
+      "status": "physical-inspection-required"
+    }
+  ]
 }
