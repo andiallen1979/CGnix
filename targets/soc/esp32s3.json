@@ -6,58 +6,63 @@
   "part": "ESP32-S3",
   "architecture": "Xtensa LX7",
   "idf_target": "esp32s3",
-  "status": "research-profile-draft",
+  "status": "datasheet-backed-initial-profile; full TRM review pending",
   "capability_groups": [
-    "gpio",
-    "spi",
-    "i2c",
-    "uart",
-    "i2s",
-    "usb",
-    "wifi",
-    "bluetooth-le",
-    "rmt",
-    "ledc",
-    "adc",
-    "touch",
-    "timers",
-    "dma"
+    "gpio", "spi", "i2c", "uart", "i2s", "usb",
+    "wifi", "bluetooth-le", "rmt", "ledc", "adc",
+    "touch", "timers", "dma", "sdmmc", "lcd-camera"
   ],
   "constraints": {
     "gpio": {
-      "valid_range": [0, 48],
-      "notes": "This is a candidate SoC-level range, not a statement that every GPIO is bonded out, free, or usable for every signal. Populate per-pin restrictions and mux capabilities from the exact ESP32-S3 datasheet/TRM before enabling strict validation.",
-      "pin_details_status": "incomplete"
+      "bonded_gpio_ranges": [[0, 21], [26, 48]],
+      "not_bonded_ranges": [[22, 25]],
+      "strap_pins": [0, 3, 45, 46],
+      "usb_serial_jtag_default_pins": [19, 20],
+      "jtag_default_pins": [39, 40, 41, 42],
+      "uart0_default_pins": [43, 44],
+      "flash_psram_pin_policy": {
+        "description": "GPIOs allocated to in-package flash/PSRAM are not general-purpose free pins. Exact reservation depends on chip/module memory interface and must be resolved from module/SoC population.",
+        "status": "conditional-module-specific"
+      },
+      "notes": "GPIO muxing is flexible but not unrestricted. Pin routing, strapping, USB/JTAG/UART defaults and flash/PSRAM allocations must be checked before a pin is assigned.",
+      "pin_details_status": "partial-datasheet-derived"
     },
     "board_reserved_pins": [],
-    "strapping_pins_status": "requires-authoritative-pin-table"
+    "strict_mux_validation": "pending-complete-peripheral-pin-assignment-table"
   },
   "memory": {
     "internal_sram": {
-      "status": "requires-authoritative-source-entry"
+      "status": "manufacturer-datasheet-value-to-be-added-with-source-page"
     },
-    "flash": {
-      "external_or_module_dependent": true
-    },
-    "psram": {
-      "external_or_module_dependent": true
-    }
+    "flash": {"external_or_module_dependent": true},
+    "psram": {"external_or_module_dependent": true}
   },
   "peripherals": {
-    "spi": {"instances": ["SPI2", "SPI3"], "status": "validate-against-TRM"},
-    "i2c": {"instances": ["I2C0", "I2C1"], "status": "validate-against-TRM"},
-    "uart": {"status": "populate-from-TRM"},
-    "i2s": {"instances": ["I2S0", "I2S1"], "status": "research-note-and-TRM-review-required"},
-    "usb": {"status": "separate-USB-Serial-JTAG-and-OTG-capabilities"},
-    "wifi": {"status": "integrated-radio"},
-    "bluetooth_le": {"status": "integrated-radio"}
+    "spi": {"instances": ["SPI2", "SPI3"], "status": "datasheet/TRM review required"},
+    "i2c": {"instances": ["I2C0", "I2C1"], "status": "datasheet/TRM review required"},
+    "uart": {"status": "instances and routing table pending TRM review"},
+    "i2s": {"instances": ["I2S0", "I2S1"], "status": "NuttX research plus TRM review required"},
+    "usb_serial_jtag": {"status": "integrated fixed-function controller; GPIO19/20 with on-chip PHY"},
+    "usb_otg": {"status": "integrated full-speed OTG; PHY/pin routing must be selected explicitly"},
+    "wifi": {"status": "integrated radio"},
+    "bluetooth_le": {"status": "integrated radio"},
+    "sdmmc": {"status": "integrated host controller"},
+    "lcd_camera": {"status": "integrated peripheral interface"}
   },
   "evidence": [
     {
-      "subject": "SoC capabilities and GPIO mux restrictions",
-      "class": "manufacturer-documented-required",
-      "source": "Espressif ESP32-S3 datasheet and technical reference manual",
-      "status": "profile-incomplete-do-not-use-as-final-electrical-validator"
+      "subject": "GPIO restrictions, strapping pins and peripheral pin assignment",
+      "class": "manufacturer-documented",
+      "source": "Espressif ESP32-S3 Series Datasheet v2.0/v2.2, sections 2.3.4 and 2.3.5, pp. 24-27",
+      "url": "https://documentation.espressif.com/esp32_s3_datasheet_en.pdf",
+      "status": "initial pin restrictions transcribed; full table validation pending"
+    },
+    {
+      "subject": "USB Serial/JTAG controller and SD/MMC host",
+      "class": "manufacturer-documented",
+      "source": "Espressif ESP32-S3 Series Datasheet v2.0, section 4.2.1.8, p. 55",
+      "url": "https://www.espressif.com/sites/default/files/documentation/esp32-s3_datasheet_en.pdf",
+      "status": "capability noted; full interface constraints pending"
     },
     {
       "subject": "I2S controller examples and peripheral registration patterns",
