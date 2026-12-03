@@ -131,6 +131,11 @@ def configure(spec_path):
     spec, digest = load_spec(spec_path)
     warnings = validate(spec)
     OUT.mkdir(parents=True, exist_ok=True)
+    # A legacy inline target has no v2 composed-profile attestation. Remove
+    # any previously generated embedded truth header before selecting it.
+    stale_truth_header = OUT / "cgnix_hardware_truth.h"
+    if stale_truth_header.exists():
+        stale_truth_header.unlink()
     (OUT / "sdkconfig.defaults.generated").write_text(sdkconfig(spec), encoding="utf-8")
     (OUT / "sdkconfig.filename").write_text(f'sdkconfig.{spec["target"]["id"]}.{digest[:16]}\n', encoding="utf-8")
     (OUT / "idf-target.txt").write_text(spec["target"]["soc"]["idf_target"] + "\n", encoding="utf-8")
