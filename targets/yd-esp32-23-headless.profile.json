@@ -56,6 +56,9 @@
         "source": "targets/yd-esp32-23.profile.json",
         "status": "profile example; not built or hardware tested as a separate image"
       }
-    ]
+    ],
+    "revision": 1,
+    "soc_profile_revision": 1,
+    "board_profile_revision": 1
   }
 }
