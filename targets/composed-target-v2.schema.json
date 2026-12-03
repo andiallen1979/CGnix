@@ -109,6 +109,19 @@
                     },
                     "connection": {
                       "type": "string"
+                    },
+                    "routing": {
+                      "enum": [
+                        "gpio-matrix",
+                        "direct-io-mux"
+                      ]
+                    },
+                    "function": {
+                      "enum": [
+                        "gpio-input",
+                        "gpio-output",
+                        "gpio-bidirectional"
+                      ]
                     }
                   },
                   "additionalProperties": true
