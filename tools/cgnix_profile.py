@@ -683,12 +683,176 @@ def resolve_profile_set(spec_path: Path) -> dict[str, Any]:
             ],
             "build_features": features,
         },
+        "_resolved_addons": resolved_addons,
         "validation": {
             "errors": [],
             "warnings": sorted(set(warnings)),
             "profile_hashes": profile_hashes,
         },
     }
+
+
+
+def _build_inputs(manifest: dict[str, Any]) -> dict[str, Any]:
+    """Translate a validated composed profile into ESP-IDF build inputs."""
+    hw = manifest["hardware"]
+    target = manifest["target"]
+    memory = hw["memory"]
+    console = hw["console"]
+    features = hw["build_features"]
+    display_devices = [
+        device for device in hw["devices"]
+        if device["device"].get("class") == "display" and device["driver_build_requested"]
+    ]
+    if len(display_devices) > 1:
+        raise ProfileError("the current display build backend supports exactly one display instance")
+    display = None
+    if display_devices:
+        device = display_devices[0]
+        profile = next(
+            item for item in manifest["_resolved_addons"]
+            if item["instance"] == device["instance"]
+        )
+        display_cfg = profile["profile"].get("device", {}).get("display")
+        if not isinstance(display_cfg, dict):
+            raise ProfileError(
+                f"display add-on {device['instance']} must declare device.display build settings"
+            )
+        bus_name = next(
+            (connection.get("bus") for name, connection in device["connections"].items()
+             if name == "sclk" and isinstance(connection, dict)), None
+        )
+        bus = next((item for item in hw["buses"] if item["id"] == bus_name), None)
+        if not bus or bus["type"] != "spi":
+            raise ProfileError(f"display add-on {device['instance']} requires a configured SPI bus")
+        display = {
+            "instance": device["instance"],
+            "controller": device["device"].get("controller"),
+            "interface": device["device"].get("selected_interface"),
+            "width": display_cfg.get("width"),
+            "height": display_cfg.get("height"),
+            "rotation": display_cfg.get("rotation", 0),
+            "pixel_format": display_cfg.get("pixel_format"),
+            "color_inversion": display_cfg.get("color_inversion"),
+            "rgb_order": display_cfg.get("rgb_order"),
+            "dma_stripe_lines": display_cfg.get("dma_stripe_lines"),
+            "spi_clock_hz": bus.get("clock_hz"),
+            "spi_mode": bus.get("mode"),
+            "pins": {
+                name: device["connections"][name]["gpio"]
+                for name in ("sclk", "mosi", "cs", "dc", "reset")
+                if isinstance(device["connections"].get(name), dict)
+                and isinstance(device["connections"][name].get("gpio"), int)
+            },
+        }
+        required = ("width", "height", "pixel_format", "color_inversion",
+                    "rgb_order", "dma_stripe_lines", "spi_clock_hz", "spi_mode")
+        missing = [key for key in required if display.get(key) is None]
+        if missing:
+            raise ProfileError(
+                f"display add-on {device['instance']} has incomplete build settings: {', '.join(missing)}"
+            )
+        if display["controller"] != "st7789" or display["interface"] != "spi-4wire":
+            raise ProfileError("the current display build backend supports ST7789 over 4-wire SPI only")
+        if display["pixel_format"] != "rgb565" or display["rotation"] != 0:
+            raise ProfileError("the current display build backend supports RGB565 at rotation 0 only")
+        if display["rgb_order"] not in ("rgb", "bgr"):
+            raise ProfileError("display rgb_order must be 'rgb' or 'bgr'")
+        if not isinstance(display["color_inversion"], bool):
+            raise ProfileError("display color_inversion must be true or false")
+        if not isinstance(display["dma_stripe_lines"], int) or display["dma_stripe_lines"] <= 0:
+            raise ProfileError("display dma_stripe_lines must be a positive integer")
+        if set(display["pins"]) != {"sclk", "mosi", "cs", "dc", "reset"}:
+            raise ProfileError("display build requires GPIO mappings for sclk, mosi, cs, dc and reset")
+
+    flash = memory["flash"]
+    psram = memory["psram"]
+    sdkconfig = [
+        f'CONFIG_IDF_TARGET="{hw["soc"]["idf_target"]}"',
+        f'CONFIG_ESPTOOLPY_FLASHSIZE_{flash["size_mb"]}MB=y',
+        f'CONFIG_ESPTOOLPY_FLASHMODE_{flash["mode"].upper()}=y',
+        f'CONFIG_ESPTOOLPY_FLASHFREQ_{int(flash["frequency_mhz"])}M=y',
+    ]
+    if psram.get("present"):
+        sdkconfig += [
+            "CONFIG_SPIRAM=y",
+            f'CONFIG_SPIRAM_MODE_{psram["mode"].upper()}=y',
+            "CONFIG_SPIRAM_TYPE_AUTO=y",
+            f'CONFIG_SPIRAM_SPEED_{int(psram["frequency_mhz"])}M=y',
+        ]
+    else:
+        sdkconfig.append("# PSRAM is absent on this target.")
+    if console.get("enabled") and console.get("transport") == "usb_serial_jtag":
+        sdkconfig.append("CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=y")
+    elif console.get("enabled"):
+        raise ProfileError(f"unsupported console transport for current build: {console.get('transport')!r}")
+    sdkconfig += [
+        f'CONFIG_CGNIX_DISPLAY_BUILD={"y" if display else "n"}',
+        f'CONFIG_CGNIX_DISPLAY_ENABLE={"y" if display and any(d["boot_enable_requested"] for d in display_devices) else "n"}',
+    ]
+
+    header = [
+        "#pragma once",
+        "/* Generated from the composed CGNIX hardware profiles; do not edit. */",
+        f'/* Target profile SHA256: {manifest["source_spec"]["sha256"]} */',
+        f'#define CGNIX_BOARD_ID "{target["id"]}"',
+        f'#define CGNIX_SOC_ID "{hw["soc"]["part"]}"',
+    ]
+    if display:
+        pins = display["pins"]
+        for key, macro in (("sclk", "SCLK"), ("mosi", "MOSI"), ("cs", "CS"),
+                           ("dc", "DC"), ("reset", "RST")):
+            header.append(f"#define CGNIX_PIN_LCD_{macro} {pins[key]}")
+        for key, macro in (("width", "WIDTH"), ("height", "HEIGHT"),
+                           ("spi_clock_hz", "CLOCK_HZ"),
+                           ("dma_stripe_lines", "DMA_STRIPE_LINES"),
+                           ("spi_mode", "SPI_MODE")):
+            header.append(f"#define CGNIX_LCD_{macro} {int(display[key])}")
+        header.append(f'#define CGNIX_LCD_COLOR_INVERSION {1 if display["color_inversion"] else 0}')
+        header.append(f'#define CGNIX_LCD_RGB_ORDER_BGR {1 if display["rgb_order"] == "bgr" else 0}')
+
+    return {
+        "target_id": target["id"],
+        "idf_target": hw["soc"]["idf_target"],
+        "sdkconfig_defaults": "\n".join(sdkconfig) + "\n",
+        "board_header": "\n".join(header) + "\n",
+        "display": display,
+        "manifest_sha256": hashlib.sha256(
+            json.dumps(manifest, sort_keys=True, separators=(",", ":")).encode("utf-8")
+        ).hexdigest(),
+    }
+
+
+def configure_profile_set(manifest: dict[str, Any], outdir: Path) -> dict[str, Any]:
+    """Generate profile-derived ESP-IDF configuration without compiling firmware."""
+    build = _build_inputs(manifest)
+    outdir.mkdir(parents=True, exist_ok=True)
+    sdk_name = f'sdkconfig.{build["target_id"]}.{manifest["source_spec"]["sha256"][:16]}'
+    (outdir / "sdkconfig.defaults.generated").write_text(
+        build["sdkconfig_defaults"], encoding="utf-8"
+    )
+    (outdir / "sdkconfig.filename").write_text(sdk_name + "\n", encoding="utf-8")
+    (outdir / "idf-target.txt").write_text(build["idf_target"] + "\n", encoding="utf-8")
+    (outdir / "cgnix_board_config.h").write_text(build["board_header"], encoding="utf-8")
+    build_record = {
+        "build_configuration_schema": 1,
+        "status": "generated-build-inputs-not-compiled",
+        "target_id": build["target_id"],
+        "idf_target": build["idf_target"],
+        "source_spec": manifest["source_spec"],
+        "profiles": manifest["profiles"],
+        "manifest_sha256": build["manifest_sha256"],
+        "display": build["display"],
+        "sdkconfig_defaults": "sdkconfig.defaults.generated",
+        "board_header": "cgnix_board_config.h",
+        "sdkconfig_state": sdk_name,
+        "warnings": manifest["validation"]["warnings"],
+    }
+    (outdir / "cgnix-build-configuration.json").write_text(
+        json.dumps(build_record, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+    )
+    write_outputs(manifest, ROOT / "build" / "profile-resolution")
+    return build_record
 
 
 def render_report(manifest: dict[str, Any]) -> str:
@@ -766,11 +930,11 @@ def write_outputs(manifest: dict[str, Any], outdir: Path) -> None:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
-    for name in ("validate", "resolve"):
+    for name in ("validate", "resolve", "configure"):
         command = sub.add_parser(name)
         command.add_argument("--spec", type=Path, required=True)
-        if name == "resolve":
-            command.add_argument("--outdir", type=Path, default=ROOT / "build" / "profile-resolution")
+        if name in ("resolve", "configure"):
+            command.add_argument("--outdir", type=Path, default=ROOT / "build" / ("generated" if name == "configure" else "profile-resolution"))
     args = parser.parse_args(argv)
     manifest = resolve_profile_set(args.spec)
     if args.command == "validate":
@@ -779,10 +943,16 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Add-ons: {len(manifest['profiles']['addons'])}")
         for warning in manifest["validation"]["warnings"]:
             print(f"WARNING: {warning}")
-    else:
+    elif args.command == "resolve":
         write_outputs(manifest, args.outdir)
         print(render_report(manifest), end="")
         print(f"Generated hardware truth files: {args.outdir}")
+    else:
+        build = configure_profile_set(manifest, args.outdir)
+        print(f"Configured composed target: {build['target_id']}")
+        print(f"ESP-IDF target: {build['idf_target']}")
+        print(f"Display driver: {'included' if build['display'] else 'not included'}")
+        print(f"Generated build inputs: {args.outdir}")
     return 0
 
 
