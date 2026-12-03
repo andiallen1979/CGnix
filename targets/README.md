@@ -15,6 +15,7 @@ A composed build target selects one SoC profile, one board profile and zero or m
 - `boards/yd-esp32-23.json` — YD-ESP32-23 board variant.
 - `addons/gmt020-02-8p.json` — GMT020-02-8P display add-on.
 - `yd-esp32-23.profile.json` — composed profile for the YD board with the display add-on and SPI2 configuration.\n- `yd-esp32-23-headless.profile.json` — headless variant with no add-ons or configured buses.\n- `composed-target-v2.template.json` — starting point for a new composed target.
+- `templates/` — reusable SoC, board and add-on profile templates.
 - `profile-model-v1.schema.json` — shared SoC/board/add-on profile envelope schema.
 - `composed-target-v2.schema.json` — schema for the selected composed target.
 - `yd-esp32-23.json` — legacy inline target still consumed by the current generator.
@@ -63,3 +64,6 @@ This is the beginning of shared-bus modeling. Chip-select lines remain device-sp
 ## Physical memory versus image configuration
 
 Board profiles may record the physically populated flash and PSRAM devices. The composed target repeats the hardware expectation and separately selects the image configuration. For PSRAM, `present` is physical inventory and `build_enable` selects whether this image initializes/enables PSRAM support. A target may therefore describe physically populated PSRAM while choosing not to use it in a lean image. The resolver cross-checks target capacity/type against the selected board profile.
+
+
+To start a new hardware family, copy the relevant file from `targets/templates/` into its canonical profile directory, then record exact evidence and revision details. Unknown board connector maps must remain explicitly incomplete. The template directory includes a short workflow guide.
