@@ -99,6 +99,7 @@ def sdkconfig(spec):
         lines.append("# PSRAM is absent on this target.")
     if spec["console"].get("enabled", False) and spec["console"].get("transport") == "usb_serial_jtag":
         lines.append("CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=y")
+    lines.append(f'CONFIG_CGNIX_DISPLAY_BUILD={"y" if spec["display"].get("build", False) else "n"}')
     lines.append(f'CONFIG_CGNIX_DISPLAY_ENABLE={"y" if spec["display"].get("build", False) and spec["display"].get("boot_enable", False) else "n"}')
     return "\n".join(lines) + "\n"
 
