@@ -16,7 +16,8 @@ Usage: ./cgnix <setup|targets|spec|profiles|configure|build|clean|menuconfig>
   spec validate --spec FILE
   profiles validate --spec FILE
   profiles resolve --spec FILE [--outdir DIR]
-  configure [--spec FILE] Generate target-derived configuration
+  profiles configure --spec FILE [--outdir DIR]
+  configure [--spec FILE] Generate profile-derived build inputs
   build [--spec FILE]    Configure and build selected target
   clean                  Remove generated build output
   menuconfig             Open ESP-IDF menuconfig
@@ -93,8 +94,7 @@ case "$command_name" in
     case "$TARGET_SPEC" in
       *.profile.json)
         python3 "$PROFILE_TOOL" validate --spec "$TARGET_SPEC"
-        python3 "$PROFILE_TOOL" configure --spec "$TARGET_SPEC"
-        idf_target=$(cat "$ROOT/build/generated/idf-target.txt")
+        idf_target=$(python3 -c 'import json,sys; from pathlib import Path; root=Path(sys.argv[1]); spec=json.load(open(sys.argv[2])); soc=json.load(open(root/"targets"/spec["target"]["soc_profile"])); print(soc["idf_target"])' "$ROOT" "$TARGET_SPEC")
         ;;
       *)
         python3 "$TARGET_TOOL" validate --spec "$TARGET_SPEC"
@@ -110,7 +110,7 @@ case "$command_name" in
       printf '%s\n' "$idf_target" > "$ROOT/.cgnix/last-idf-target"
     fi
     case "$TARGET_SPEC" in
-      *.profile.json) : ;;
+      *.profile.json) python3 "$PROFILE_TOOL" configure --spec "$TARGET_SPEC" ;;
       *) python3 "$TARGET_TOOL" configure --spec "$TARGET_SPEC" ;;
     esac
     idf.py reconfigure
