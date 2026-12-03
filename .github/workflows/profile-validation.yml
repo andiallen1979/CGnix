@@ -5,6 +5,11 @@ on:
     paths:
       - "targets/**"
       - "tools/cgnix_profile.py"
+      - "main/CMakeLists.txt"
+      - "components/cgnix_hw_profile/**"
+      - "tests/fixtures/**"
+      - "tests/test_build_truth.py"
+      - "tools/cgnix_build_truth.py"
       - "cgnix"
       - "tests/test_profile_resolution.py"
       - "components/cgnix_display/**"
@@ -67,6 +72,21 @@ jobs:
           python -m json.tool "$RUNNER_TEMP/cgnix-profile-output/cgnix-hardware-truth.json" >/dev/null
           ./cgnix profiles resolve --spec targets/yd-esp32-23-headless.profile.json --outdir "$RUNNER_TEMP/cgnix-headless-output"
           python -m json.tool "$RUNNER_TEMP/cgnix-headless-output/cgnix-hardware-truth.json" >/dev/null
+          python tools/cgnix_build_truth.py \
+            --resolved "$RUNNER_TEMP/cgnix-profile-output/cgnix-hardware-truth.json" \
+            --sdkconfig tests/fixtures/sdkconfig-yd-esp32-23.txt \
+            --idf-version v6.1.1 \
+            --source-revision ci-fixture \
+            --outdir "$RUNNER_TEMP/cgnix-attested-output"
+          python -m json.tool "$RUNNER_TEMP/cgnix-attested-output/cgnix-hardware-truth.json" >/dev/null
+          grep -q 'CGNIX_HARDWARE_TRUTH_BUILD_ID' "$RUNNER_TEMP/cgnix-attested-output/cgnix_hardware_truth.h"
+          python tools/cgnix_build_truth.py \
+            --resolved "$RUNNER_TEMP/cgnix-headless-output/cgnix-hardware-truth.json" \
+            --sdkconfig tests/fixtures/sdkconfig-yd-esp32-23-headless.txt \
+            --idf-version v6.1.1 \
+            --source-revision ci-fixture \
+            --outdir "$RUNNER_TEMP/cgnix-headless-attested-output"
+          python -m json.tool "$RUNNER_TEMP/cgnix-headless-attested-output/cgnix-hardware-truth.json" >/dev/null
           ./cgnix configure --spec targets/yd-esp32-23.profile.json
           python -m json.tool build/generated/cgnix-build-configuration.json >/dev/null
           grep -q 'CONFIG_CGNIX_DISPLAY_BUILD=y' build/generated/sdkconfig.defaults.generated
@@ -75,5 +95,5 @@ jobs:
           grep -q '#define CGNIX_PIN_LCD_SCLK 12' build/generated/cgnix_board_config.h
           ./cgnix configure --spec targets/yd-esp32-23-headless.profile.json
           grep -q 'CONFIG_CGNIX_DISPLAY_BUILD=n' build/generated/sdkconfig.defaults.generated
-      - name: Run profile resolver tests
+      - name: Run profile and truth-sheet tests
         run: python -m unittest discover -s tests -v
