@@ -865,15 +865,17 @@ def _build_inputs(manifest: dict[str, Any]) -> dict[str, Any]:
         f'CONFIG_ESPTOOLPY_FLASHMODE_{flash["mode"].upper()}=y',
         f'CONFIG_ESPTOOLPY_FLASHFREQ_{int(flash["frequency_mhz"])}M=y',
     ]
-    if psram.get("present"):
+    if psram.get("build_enable"):
         sdkconfig += [
             "CONFIG_SPIRAM=y",
             f'CONFIG_SPIRAM_MODE_{psram["mode"].upper()}=y',
             "CONFIG_SPIRAM_TYPE_AUTO=y",
             f'CONFIG_SPIRAM_SPEED_{int(psram["frequency_mhz"])}M=y',
         ]
+    elif psram.get("present"):
+        sdkconfig.append("# PSRAM is physically present but support is disabled in this image.")
     else:
-        sdkconfig.append("# PSRAM is absent on this target.")
+        sdkconfig.append("# PSRAM is not physically present on this target.")
     if console.get("enabled") and console.get("transport") == "usb_serial_jtag":
         sdkconfig.append("CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=y")
     elif console.get("enabled"):
@@ -935,6 +937,11 @@ def configure_profile_set(manifest: dict[str, Any], outdir: Path, resolution_out
         "profiles": manifest["profiles"],
         "manifest_sha256": build["manifest_sha256"],
         "display": build["display"],
+        "memory_population": hw["board"].get("memory_population", {}),
+        "memory_build_selection": {
+            "psram_physical_present": memory["psram"].get("present"),
+            "psram_build_enable": memory["psram"].get("build_enable"),
+        },
         "sdkconfig_defaults": "sdkconfig.defaults.generated",
         "board_header": "cgnix_board_config.h",
         "sdkconfig_state": sdk_name,
