@@ -222,3 +222,73 @@ The YD-ESP32-23 board's two USB-C connectors, CH343P bridge, native USB interfac
 - No assumption that an upstream Linux/NuttX feature is already implemented in CGNIX.
 - No false assertion that reported quirks have been verified on this physical unit.
 - No duplication of board pin assignments across generic driver source files.
+
+
+## 13. Expected-versus-found inventory and boot diagnostics
+
+The runtime hardware inventory is an overlay against the immutable build truth sheet. It is also a primary source for the CGNIX boot diagnostic log (`dmesg`-style), not a second independent hardware database.
+
+For every expected device or capability, report:
+
+- **Expected:** declared physical presence, wiring/profile instance, selected driver, build inclusion and boot policy.
+- **Found:** whether initialization or an explicitly permitted discovery operation observed the device.
+- **Result:** `matched`, `missing`, `unexpected`, `not-built`, `not-probed`, `initialization-failed`, `incompatible`, or `ready`.
+- **Evidence:** detection/initialization method, timestamp or boot sequence number, returned identifier where available, error/status code and relevant measured values.
+- **Provenance:** target/profile identity and manifest hash against which the comparison was made.
+
+Do not collapse these states:
+- Expected and not built is not a missing device.
+- Expected and built but not initialized is not proof of physical absence.
+- A failed bus transaction is not proof that the peripheral is absent.
+- A responding address is not proof of exact device identity unless the protocol provides a reliable identification mechanism.
+- A device not listed in the target is unexpected, not automatically safe to initialize.
+
+### Boot log event model
+
+Use structured events with stable event identifiers and severity, then render them as readable log lines. A useful event includes:
+- monotonic sequence/time since boot (wall-clock time may not yet be valid);
+- subsystem and device instance;
+- event code and severity;
+- expected configuration reference;
+- observed result;
+- error/status code;
+- concise human-readable message.
+
+The boot log should record at least:
+1. Firmware/build identity and hardware truth-sheet schema/hash.
+2. Selected SoC, board and add-on profiles.
+3. Memory and console initialization.
+4. Driver registration and feature inclusion.
+5. Expected-device initialization attempts and results.
+6. Bus discovery only where explicitly enabled and safe.
+7. Missing, unexpected, incompatible and failed-device findings.
+8. Runtime service readiness and recovery-path status.
+
+The log should remain useful without a display or network. The primary early log path must work over the selected recovery/console transport, and later be available through the local shell/API and persistent log storage where configured.
+
+### Example (illustrative, not actual hardware output)
+
+```text
+[0000.000] cgnix: build target=yd-esp32-23 spec=sha256:...
+[0000.004] hw: SoC ESP32-S3 profile=esp32s3
+[0000.006] hw: board YD-ESP32-23 revision=2022-V1.3/V2356
+[0000.010] hw: addon GMT020-02-8P expected=present driver=st7789 built=yes
+[0000.014] mem: flash=16MiB psram=8MiB status=ready
+[0000.021] usb: native USB Serial/JTAG console=ready
+[0000.030] display: SPI2 GPIO12/11/10/9/14 init=success result=matched
+[0000.033] gpio: onboard RGB GPIO48 expected=board-profile-reported
+[0000.034] gpio: onboard RGB runtime=not-tested reason=no-driver-init
+```
+
+This example deliberately does not claim GPIO48 was detected or tested. The profile's evidence status remains visible.
+
+### Log retention and interfaces
+
+The same event stream should feed:
+- early boot console output;
+- bounded in-memory ring buffer;
+- persistent log backend when storage is available and configured;
+- local shell command/API;
+- future local management UI.
+
+Transport formatting may differ, but event identity and semantics must remain the same. Logging must be bounded and must not block time-critical driver paths. High-frequency events require rate limiting or counters so diagnostics do not become a resource or denial-of-service problem.
