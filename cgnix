@@ -57,7 +57,7 @@ case "$command_name" in
     need python3; python3 "$TARGET_TOOL" validate --spec "$2"
     ;;
   profiles)
-    [ "$1" = validate ] || [ "$1" = resolve ] || fail "usage: ./cgnix profiles <validate|resolve> --spec FILE"
+    [ "${1:-}" = validate ] || [ "${1:-}" = resolve ] || fail "usage: ./cgnix profiles <validate|resolve> --spec FILE"
     profile_action=$1; shift; need python3
     python3 "$PROFILE_TOOL" "$profile_action" "$@"
     ;;
