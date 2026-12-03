@@ -5,6 +5,7 @@ on:
     paths:
       - "targets/**"
       - "tools/cgnix_profile.py"
+      - "cgnix"
       - "tests/test_profile_resolution.py"
       - ".github/workflows/profile-validation.yml"
   pull_request:
@@ -26,5 +27,11 @@ jobs:
         run: |
           python -m json.tool targets/profile-model-v1.schema.json >/dev/null
           python tools/cgnix_profile.py validate --spec targets/yd-esp32-23.profile.json
+      - name: Check command wrapper syntax and profile commands
+        run: |
+          sh -n cgnix
+          ./cgnix profiles validate --spec targets/yd-esp32-23.profile.json
+          ./cgnix profiles resolve --spec targets/yd-esp32-23.profile.json --outdir "$RUNNER_TEMP/cgnix-profile-output"
+          python -m json.tool "$RUNNER_TEMP/cgnix-profile-output/cgnix-hardware-truth.json" >/dev/null
       - name: Run profile resolver tests
         run: python -m unittest discover -s tests -v
