@@ -378,7 +378,7 @@ class ProfileResolutionTests(unittest.TestCase):
 
     def test_profile_revisions_are_embedded_in_resolved_truth(self):
         result = cgnix_profile.resolve_profile_set(self.spec_path)
-        self.assertEqual(result["target"]["revision"], 1)
+        self.assertEqual(result["target"]["revision"], 2)
         self.assertEqual(result["profiles"]["soc"]["revision"], 1)
         self.assertEqual(result["profiles"]["board"]["revision"], 1)
         self.assertEqual(result["profiles"]["addons"][0]["revision"], 1)
@@ -407,6 +407,44 @@ class ProfileResolutionTests(unittest.TestCase):
         self.write_spec(spec)
         with self.assertRaisesRegex(cgnix_profile.ProfileError, "boot_enable requires connected=true"):
             cgnix_profile.resolve_profile_set(self.spec_path)
+
+
+    def test_resolved_truth_carries_soc_gpio_and_peripheral_model(self):
+        result = cgnix_profile.resolve_profile_set(self.spec_path)
+        soc = result["hardware"]["soc"]
+        self.assertEqual(soc["gpio"]["physical_count"], 45)
+        self.assertEqual(soc["gpio"]["matrix"]["peripheral_input_signals"], 175)
+        self.assertEqual(soc["gpio"]["matrix"]["peripheral_output_signals"], 184)
+        self.assertIn("i2s", soc["peripherals"])
+
+    def test_resolved_truth_carries_board_quirks_and_gpio48_voltage_caveat(self):
+        result = cgnix_profile.resolve_profile_set(self.spec_path)
+        board = result["hardware"]["board"]
+        self.assertTrue(any(q["id"] == "rgb-addressable-led-gpio48" for q in board["quirks"]))
+        rgb = board["board_devices"][0]
+        self.assertEqual(rgb["gpio"], 48)
+        self.assertIn("VDD_SPI", rgb["voltage_domain"])
+        self.assertEqual(rgb["found_state"], "not-probed")
+
+    def test_resolved_truth_carries_addon_electrical_requirements_and_provenance(self):
+        result = cgnix_profile.resolve_profile_set(self.spec_path)
+        device = result["hardware"]["devices"][0]
+        self.assertEqual(device["module"]["model"], "GMT020-02")
+        self.assertEqual(device["requirements"]["signals"][0]["name"], "sclk")
+        self.assertIn("source_documents", device)
+        self.assertEqual(device["found_state"], "not-probed")
+
+    def test_driver_can_be_built_for_disconnected_optional_addon(self):
+        spec = self.read_spec()
+        addon = spec["target"]["addons"][0]
+        addon["connected"] = False
+        addon["driver"]["boot_enable"] = False
+        self.write_spec(spec)
+        result = cgnix_profile.resolve_profile_set(self.spec_path)
+        device = result["hardware"]["devices"][0]
+        self.assertTrue(device["driver_build_requested"])
+        self.assertFalse(device["connected_or_wired"])
+        self.assertFalse(device["boot_enable_requested"])
 
 
 if __name__ == "__main__":
