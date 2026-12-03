@@ -53,7 +53,7 @@ Initial commands:
 
 ## Hardware target specifications
 
-Each firmware build is driven by one target specification in `targets/*.json`. The specification is the authoritative record for board identity, SoC, flash/PSRAM, connected peripherals, buses, pin assignments and build selections.
+The existing firmware builder still uses the legacy inline target `targets/yd-esp32-23.json`. The new composable profile model is being brought in alongside it; it is not yet the active build input.
 
 Start with:
 
@@ -89,9 +89,19 @@ The hardware model uses three composable profile layers:
 
 A composed build target selects one SoC profile, one board profile and zero or more add-ons. It is the build selection, not a fourth hardware layer. Board-integrated components such as the YD RGB LED and CH343P USB-UART bridge stay in the board profile.
 
-The initial catalog contains drafts for the ESP32-S3 SoC, YD-ESP32-23 board variant and GMT020-02-8P display add-on. `targets/yd-esp32-23.profile.json` demonstrates the composed profile form; the existing `targets/yd-esp32-23.json` remains the legacy generator input until the resolver is complete. These are profile data drafts, not yet a completed profile resolver or authoritative electrical validator. In particular, the ESP32-S3 per-pin mux/restriction table still needs to be sourced from the exact Espressif documentation before strict pin validation can be claimed.
+The initial catalog contains drafts for the ESP32-S3 SoC, YD-ESP32-23 board variant and GMT020-02-8P display add-on. `targets/yd-esp32-23.profile.json` composes those profiles. The existing `targets/yd-esp32-23.json` remains the legacy generator input while the new profile model is validated. The resolver checks profile references, board/SoC consistency, required add-on signal mappings, declared power rails and voltage ranges, GPIO bonding, board reservations, duplicate claims, selected buses, and current USB/JTAG/UART pin use. It retains conditional flash/PSRAM pin cautions and unverified board quirks. The ESP32-S3 pin data is still an initial validation subset: complete peripheral route validation and the exact N16R8 memory-pin mapping remain open.
 
-The intended build output includes an immutable, machine-readable **hardware truth sheet** embedded in the firmware and a human-readable report. It records the exact selected SoC/board/module profile revisions, composed pin and bus map, compiled drivers, boot policy, provenance, quirks and build identity. The running OS reads that manifest as its hardware/build truth and maintains a separate runtime-state overlay for initialization results and permitted device discovery. Runtime probing does not choose or rewrite the build target.
+The resolver currently emits a **pre-build profile-resolution manifest** and human-readable report. It records exact profile hashes, target selection, pin assignments/reservations, expected add-ons, requested driver inclusion and boot policy, board-integrated devices, USB connectors, provenance and warnings. It explicitly marks devices as not probed and driver inclusion as requested, not compiled. It is not yet the final firmware hardware truth sheet and is not embedded in the image. The planned final sheet will be reconciled against the actual build configuration, embedded in firmware and consumed by the running OS; runtime discovery will populate a separate expected-versus-found state overlay.
+
+
+The new profile resolver can be used independently of the legacy build path:
+
+```sh
+./cgnix profiles validate --spec targets/yd-esp32-23.profile.json
+./cgnix profiles resolve --spec targets/yd-esp32-23.profile.json
+```
+
+The resolver writes `build/profile-resolution/cgnix-hardware-truth.json` and `cgnix-hardware-truth.txt`. These are pre-build resolution outputs, not evidence of a completed firmware build or successful hardware initialization. The CI workflow checks the resolver, command wrapper and unit tests. Do not switch the normal build to the composed profile until profile-to-sdkconfig integration and actual build validation are complete.
 
 Read `docs/architecture/hardware-profile-composition-and-truth-sheet.md` before extending these profiles. The original evidence remains in `CONTEXTS/`; profile records must preserve its verification boundaries rather than turning upstream reports into facts about every clone.
 
