@@ -121,5 +121,6 @@
     "status": "existing-project-driver-baseline; generated-profile-integration-pending",
     "availability": "baseline-implementation",
     "profile_integration": "pending"
-  }
+  },
+  "profile_revision": 1
 }
