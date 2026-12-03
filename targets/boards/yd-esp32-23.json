@@ -137,5 +137,25 @@
       "reference": "CONTEXTS/QUIRKS/yd-esp32-23.md#7-jumper-default-state-is-not-guaranteed-by-the-source",
       "status": "physical-inspection-required"
     }
-  ]
+  ],
+  "connectors": {
+    "inventory_status": "partial; full schematic connector-to-net map not yet transcribed",
+    "items": [
+      {
+        "id": "usb_uart",
+        "connector_type": "USB-C",
+        "role": "USB-to-UART service/flash connector",
+        "controller": "CH343P",
+        "pinout_reference": "CONTEXTS/parts/yd-esp32-23.md"
+      },
+      {
+        "id": "usb_native",
+        "connector_type": "USB-C",
+        "role": "native ESP32-S3 USB service/OTG connector",
+        "controller": "ESP32-S3 native USB",
+        "pinout_reference": "CONTEXTS/parts/yd-esp32-23.md"
+      }
+    ],
+    "notes": "General header/expansion connector signal-to-net mapping is not yet fully represented here. Do not infer connector GPIO assignments from the SoC GPIO range."
+  }
 }
