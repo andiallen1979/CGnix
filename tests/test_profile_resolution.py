@@ -384,5 +384,30 @@ class ProfileResolutionTests(unittest.TestCase):
         self.assertEqual(result["profiles"]["addons"][0]["revision"], 1)
 
 
+    def test_optional_addon_driver_can_be_built_when_module_is_absent(self):
+        spec = self.read_spec()
+        addon = spec["target"]["addons"][0]
+        addon["present"] = False
+        addon["connected"] = False
+        addon["driver"]["boot_enable"] = False
+        self.write_spec(spec)
+        result = cgnix_profile.resolve_profile_set(self.spec_path)
+        device = result["hardware"]["devices"][0]
+        self.assertTrue(device["driver_build_requested"])
+        self.assertFalse(device["physical_presence"])
+        self.assertFalse(device["connected_or_wired"])
+        self.assertEqual(device["boot_enable_requested"], False)
+        self.assertTrue(any("absent or disconnected" in w for w in result["validation"]["warnings"]))
+
+    def test_optional_addon_boot_initialization_requires_connected_hardware(self):
+        spec = self.read_spec()
+        addon = spec["target"]["addons"][0]
+        addon["connected"] = False
+        addon["driver"]["boot_enable"] = True
+        self.write_spec(spec)
+        with self.assertRaisesRegex(cgnix_profile.ProfileError, "boot_enable requires connected=true"):
+            cgnix_profile.resolve_profile_set(self.spec_path)
+
+
 if __name__ == "__main__":
     unittest.main()
