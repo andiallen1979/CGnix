@@ -157,5 +157,6 @@
       }
     ],
     "notes": "General header/expansion connector signal-to-net mapping is not yet fully represented here. Do not infer connector GPIO assignments from the SoC GPIO range."
-  }
+  },
+  "profile_revision": 1
 }
