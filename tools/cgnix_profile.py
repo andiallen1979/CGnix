@@ -626,6 +626,8 @@ def resolve_profile_set(spec_path: Path) -> dict[str, Any]:
             "gpio": gpio,
             "expected_from_board_profile": True,
             "evidence_status": device.get("evidence_status", "unspecified"),
+            "voltage_domain": device.get("voltage_domain"),
+            "voltage_domain_evidence": device.get("voltage_domain_evidence"),
             "found_state": "not-probed",
             "comparison_result": "not-probed",
             "runtime_state": "not-started",
