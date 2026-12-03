@@ -1,0 +1,121 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/andiallen1979/CGnix/blob/main/targets/composed-target-v2.schema.json",
+  "title": "CGNIX composed hardware target v2",
+  "description": "Shape of a composed build target that selects one SoC profile, one board profile and zero or more add-ons. Semantic checks are performed by tools/cgnix_profile.py.",
+  "type": "object",
+  "required": ["schema_version", "profile_model", "target"],
+  "properties": {
+    "schema_version": {"const": 2},
+    "profile_model": {"const": "cgnix-hardware-profiles-v1"},
+    "target": {
+      "type": "object",
+      "required": ["id", "soc_profile", "board_profile", "addons", "memory", "console", "build", "power"],
+      "properties": {
+        "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9_-]*$"},
+        "name": {"type": "string", "minLength": 1},
+        "status": {"type": "string"},
+        "soc_profile": {"type": "string", "minLength": 1},
+        "board_profile": {"type": "string", "minLength": 1},
+        "addons": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["profile", "instance", "present", "connected", "driver", "connections"],
+            "properties": {
+              "profile": {"type": "string", "minLength": 1},
+              "instance": {"type": "string", "pattern": "^[A-Za-z0-9_-]+$"},
+              "present": {"type": "boolean"},
+              "connected": {"type": "boolean"},
+              "driver": {
+                "type": "object",
+                "required": ["build", "boot_enable"],
+                "properties": {
+                  "build": {"type": "boolean"},
+                  "boot_enable": {"type": "boolean"}
+                },
+                "additionalProperties": true
+              },
+              "connections": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "object",
+                  "properties": {
+                    "gpio": {"type": "integer", "minimum": 0},
+                    "bus": {"type": "string"},
+                    "rail": {"type": "string"},
+                    "connection": {"type": "string"}
+                  },
+                  "additionalProperties": true
+                }
+              }
+            },
+            "additionalProperties": true
+          }
+        },
+        "memory": {
+          "type": "object",
+          "required": ["flash", "psram"],
+          "properties": {
+            "flash": {
+              "type": "object",
+              "required": ["size_mb", "mode", "frequency_mhz"],
+              "properties": {
+                "size_mb": {"type": "integer", "minimum": 1},
+                "mode": {"type": "string"},
+                "frequency_mhz": {"type": "integer", "minimum": 1}
+              }
+            },
+            "psram": {
+              "type": "object",
+              "required": ["present"],
+              "properties": {
+                "present": {"type": "boolean"},
+                "size_mb": {"type": "integer", "minimum": 1},
+                "type": {"type": "string"},
+                "mode": {"type": "string"},
+                "frequency_mhz": {"type": "integer", "minimum": 1}
+              }
+            }
+          }
+        },
+        "console": {
+          "type": "object",
+          "required": ["enabled"],
+          "properties": {
+            "enabled": {"type": "boolean"},
+            "transport": {"type": "string"}
+          }
+        },
+        "build": {
+          "type": "object",
+          "required": ["features"],
+          "properties": {
+            "features": {"type": "object", "additionalProperties": {"type": "boolean"}}
+          }
+        },
+        "power": {
+          "type": "object",
+          "required": ["rails"],
+          "properties": {
+            "rails": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "object",
+                "properties": {
+                  "voltage_v": {"type": "number"},
+                  "role": {"type": "string"},
+                  "evidence": {"type": "string"}
+                },
+                "additionalProperties": true
+              }
+            }
+          }
+        },
+        "evidence": {"type": "array"}
+      },
+      "additionalProperties": true
+    }
+  },
+  "additionalProperties": false
+}
