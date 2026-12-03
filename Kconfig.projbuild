@@ -1,10 +1,16 @@
 menu "CGNIX configuration"
 
-config CGNIX_DISPLAY_ENABLE
-    bool "Enable configured display backend"
+config CGNIX_DISPLAY_BUILD
+    bool "Build the configured display driver"
     default y
     help
-        Initialize the board-profile display backend at boot. Disable this
-        option for a headless build. USB Serial/JTAG console remains available.
+        Include the selected display backend in this firmware image.
+
+config CGNIX_DISPLAY_ENABLE
+    bool "Initialize the display at boot"
+    depends on CGNIX_DISPLAY_BUILD
+    default y
+    help
+        Initialize the configured display backend during startup.
 
 endmenu
