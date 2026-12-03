@@ -65,3 +65,17 @@ void cgnix_console_printf(const char *format, ...) {
     buffer[sizeof(buffer)-1]='\0';
     cgnix_console_write(buffer);
 }
+
+/* ESP-IDF log adapter: preserve the normal USB output while mirroring logs. */
+int cgnix_console_log_vprintf(const char *format, va_list args)
+{
+    char buffer[384];
+    va_list copy;
+    va_copy(copy,args);
+    int written=vsnprintf(buffer,sizeof(buffer),format,copy);
+    va_end(copy);
+    if(written<0) return written;
+    buffer[sizeof(buffer)-1]='\0';
+    cgnix_console_write(buffer);
+    return written;
+}
