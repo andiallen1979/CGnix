@@ -49,7 +49,27 @@ case "$command_name" in
   setup) setup ;;
   targets)
     [ "${1:-}" = list ] || fail "usage: ./cgnix targets list"
-    find "$ROOT/targets" -type f -name "*.json" -print | sort
+    printf '%s\n' "Composed targets:"
+    for file in "$ROOT"/targets/*.profile.json; do
+      [ -f "$file" ] && printf '  %s\n' "${file#"$ROOT"/}"
+    done
+    printf '%s\n' "SoC profiles:"
+    for file in "$ROOT"/targets/soc/*.json; do
+      [ -f "$file" ] && printf '  %s\n' "${file#"$ROOT"/}"
+    done
+    printf '%s\n' "Board profiles:"
+    for file in "$ROOT"/targets/boards/*.json; do
+      [ -f "$file" ] && printf '  %s\n' "${file#"$ROOT"/}"
+    done
+    printf '%s\n' "Add-on profiles:"
+    for file in "$ROOT"/targets/addons/*.json; do
+      [ -f "$file" ] && printf '  %s\n' "${file#"$ROOT"/}"
+    done
+    printf '%s\n' "Legacy build specifications:"
+    for file in "$ROOT"/targets/*.json; do
+      case "$file" in *.profile.json|*.schema.json) continue ;; esac
+      [ -f "$file" ] && printf '  %s\n' "${file#"$ROOT"/}"
+    done
     ;;
   spec)
     [ "${1:-}" = validate ] || fail "usage: ./cgnix spec validate --spec FILE"
