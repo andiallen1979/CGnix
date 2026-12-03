@@ -151,11 +151,11 @@ case "$command_name" in
     [ -d "$IDF_DIR/.git" ] || setup
     load_idf; cd "$ROOT"
     mkdir -p "$ROOT/.cgnix"
-    previous_target=$(cat "$ROOT/.cgnix/last-idf-target" 2>/dev/null || true)
+    previous_target=$(cat "$ROOT/.cgnix/last-idf-target" 2>/dev/null || cat "$ROOT/build/generated/idf-target.txt" 2>/dev/null || true)
     if [ "$previous_target" != "$idf_target" ]; then
       run_idf set-target "$idf_target"
-      printf '%s\n' "$idf_target" > "$ROOT/.cgnix/last-idf-target"
     fi
+    printf '%s\n' "$idf_target" > "$ROOT/.cgnix/last-idf-target"
     case "$TARGET_SPEC" in
       *.profile.json)
         python3 "$PROFILE_TOOL" configure --spec "$TARGET_SPEC"
