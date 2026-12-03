@@ -91,7 +91,9 @@ A composed build target selects one SoC profile, one board profile and zero or m
 
 The initial catalog contains drafts for the ESP32-S3 SoC, YD-ESP32-23 board variant and GMT020-02-8P display add-on. Reusable SoC, board, add-on and composed-target templates are provided under `targets/templates/` and `targets/composed-target-v2.template.json`. `targets/yd-esp32-23.profile.json` composes those profiles and declares SPI2 once (10 MHz, mode 0); the headless variant is `targets/yd-esp32-23-headless.profile.json`. The existing `targets/yd-esp32-23.json` remains the legacy generator input while the new profile model is validated. The resolver checks profile references, board/SoC consistency, required add-on signal mappings, declared power rails and voltage ranges, GPIO bonding, board reservations, duplicate claims, selected buses, and current USB/JTAG/UART pin use. It retains conditional flash/PSRAM pin cautions and unverified board quirks. Physical PSRAM presence is separate from whether PSRAM support is enabled in the selected image. The ESP32-S3 pin data is still an initial validation subset: complete peripheral route validation and the exact N16R8 memory-pin mapping remain open.
 
-The resolver emits a **pre-build profile-resolution manifest** and human-readable report. The profile configure step now translates the composed target into ESP-IDF sdkconfig defaults and the generated board configuration header consumed by the existing ST7789 driver. Display pins, SPI clock/mode, geometry, DMA stripe size, RGB order and color inversion come from the selected add-on and composed bus configuration. It also writes a build-configuration record containing source profile hashes and the generated settings. These outputs are build inputs, not proof of compilation or hardware initialization. The manifest still explicitly marks devices as not probed and driver inclusion as requested, not compiled. Embedding a finalized build manifest in the firmware and exposing it to the running OS is a subsequent milestone; runtime discovery will populate a separate expected-versus-found state overlay.
+The resolver emits a **pre-build profile-resolution manifest** and human-readable report. The profile configure step translates the composed target into ESP-IDF sdkconfig defaults and the generated board configuration header consumed by the existing ST7789 driver. Display pins, SPI clock/mode, geometry, DMA stripe size, RGB order and color inversion come from the selected add-on and composed bus configuration. It also writes a build-configuration record containing source profile hashes and generated settings.
+
+The profile build path then reconfigures ESP-IDF and compares the resulting target-specific `sdkconfig` against the selected profile. A mismatch stops the build. A successful configuration attestation generates a machine-readable manifest, human-readable report and `cgnix_hardware_truth.h` containing the manifest JSON and hashes. The `cgnix_hw_profile` component exposes this embedded data through a read-only C API. Device states remain `not-probed` until firmware startup; driver link state is not claimed by sdkconfig attestation alone. Runtime discovery will populate a separate expected-versus-found overlay.
 
 
 The profile tools can be used independently:
@@ -102,7 +104,16 @@ The profile tools can be used independently:
 ./cgnix profiles configure --spec targets/yd-esp32-23.profile.json
 ```
 
-The resolver writes `build/profile-resolution/cgnix-hardware-truth.json` and `cgnix-hardware-truth.txt`. Profile configuration writes `build/generated/sdkconfig.defaults.generated`, `sdkconfig.filename`, `idf-target.txt`, `cgnix_board_config.h` and `cgnix-build-configuration.json`. The headless example demonstrates that the same profile architecture permits a target with no attached add-ons or configured buses. These are pre-build resolution outputs, not evidence of a completed firmware build or successful hardware initialization. The CI workflow checks the resolver, command wrapper and unit tests. The normal build entry point now selects the composed profile by default and generates profile-derived ESP-IDF configuration before invoking the toolchain. This integration has host-side tests and CI validation; an ESP-IDF compile and board flash are still required before calling the firmware path hardware-validated.
+The `profiles attest` subcommand is normally called by the v2 build wrapper after ESP-IDF reconfiguration. It may also be used to verify an existing resolved profile against a known sdkconfig:
+
+```sh
+./cgnix profiles attest \
+  --resolved build/profile-resolution/cgnix-hardware-truth.json \
+  --sdkconfig build/generated/sdkconfig.yd-esp32-23.<spec-hash>
+```
+
+
+The resolver writes `build/profile-resolution/cgnix-hardware-truth.json` and `cgnix-hardware-truth.txt`. Profile configuration writes `build/generated/sdkconfig.defaults.generated`, `sdkconfig.filename`, `idf-target.txt`, `cgnix_board_config.h` and `cgnix-build-configuration.json`. The headless example demonstrates that the same profile architecture permits a target with no attached add-ons or configured buses. The pre-build resolution report is not itself the final attested manifest. The attestor verifies the selected ESP-IDF target, flash, PSRAM, console and display Kconfig values before generating the embedded truth header. The running OS can query the read-only metadata through `cgnix_hw_profile.h`. The CI workflow exercises this hand-off with synthetic sdkconfig fixtures for both display and headless targets; those fixtures are explicitly not captured from physical hardware. The normal build wrapper now performs the attestation before compilation, but no ESP-IDF firmware compile or board flash has yet validated this integration.
 
 Read `docs/architecture/hardware-profile-composition-and-truth-sheet.md` before extending these profiles. The original evidence remains in `CONTEXTS/`; profile records must preserve its verification boundaries rather than turning upstream reports into facts about every clone.
 
@@ -134,3 +145,6 @@ The source preserves the supplied project configuration and existing tested disp
 
 
 See `docs/research/hardware-description-models.md` for the design ideas extracted from Linux Device Tree, Zephyr shields/Devicetree, NuttX board support and ESP-IDF Kconfig. CGNIX borrows the separation of concerns and generated hardware-description approach, not their driver implementations or configuration formats.
+
+
+The attested embedded manifest intentionally does not include the final firmware binary's hash: that would be self-referential because the manifest itself is embedded in the binary. The build identity instead covers the selected target/profile hashes, composed target hash, resolved sdkconfig hash, ESP-IDF version/target and source revision. A separate post-build result record can carry final artifact hashes.
