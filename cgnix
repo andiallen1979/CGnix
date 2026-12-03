@@ -9,6 +9,7 @@ TARGET_SPEC="${CGNIX_TARGET_SPEC:-$DEFAULT_SPEC}"
 TARGET_TOOL="$ROOT/tools/cgnix-target.py"
 PROFILE_TOOL="$ROOT/tools/cgnix_profile.py"
 TRUTH_TOOL="$ROOT/tools/cgnix_build_truth.py"
+IDF_CLI_KIND=""
 
 usage() { cat <<'EOF'
 Usage: ./cgnix <setup|targets|spec|profiles|configure|build|clean|menuconfig>
@@ -27,21 +28,58 @@ EOF
 }
 fail() { printf 'cgnix: %s\n' "$*" >&2; exit 1; }
 need() { command -v "$1" >/dev/null 2>&1 || fail "required command not found: $1"; }
+detect_idf_cli() {
+  if [ -n "${IDF_PATH:-}" ] && command -v idf >/dev/null 2>&1; then
+    IDF_CLI_KIND=gentoo
+  elif [ -f "$IDF_DIR/tools/idf.py" ]; then
+    IDF_CLI_KIND=python
+  else
+    IDF_CLI_KIND=""
+  fi
+}
+run_idf() {
+  case "$IDF_CLI_KIND" in
+    gentoo) idf "$@" ;;
+    python) python3 "$IDF_DIR/tools/idf.py" "$@" ;;
+    *) fail "ESP-IDF CLI is not configured" ;;
+  esac
+}
 check_idf_version() {
   [ -f "$IDF_DIR/tools/idf.py" ] || fail "ESP-IDF not found at $IDF_DIR; run ./cgnix setup"
-  actual=$(git -C "$IDF_DIR" describe --tags --exact-match 2>/dev/null || true)
-  [ "$actual" = "$IDF_VERSION" ] || fail "expected ESP-IDF $IDF_VERSION (found ${actual:-untagged checkout})"
+  detect_idf_cli
+  [ -n "$IDF_CLI_KIND" ] || fail "ESP-IDF CLI not found for $IDF_DIR"
+  if [ "$IDF_CLI_KIND" = gentoo ]; then
+    version_output=$(idf --version 2>&1 || true)
+    printf '%s\\n' "$version_output" | grep -Fq "ESP-IDF $IDF_VERSION" ||
+      fail "expected ESP-IDF $IDF_VERSION from Gentoo idf wrapper"
+  else
+    actual=$(git -C "$IDF_DIR" describe --tags --exact-match 2>/dev/null || true)
+    if [ -n "$actual" ]; then
+      [ "$actual" = "$IDF_VERSION" ] || fail "expected ESP-IDF $IDF_VERSION (found $actual)"
+    else
+      version_output=$(python3 "$IDF_DIR/tools/idf.py" --version 2>&1 || true)
+      printf '%s\\n' "$version_output" | grep -Fq "ESP-IDF $IDF_VERSION" ||
+        fail "expected ESP-IDF $IDF_VERSION (installed version could not be verified)"
+    fi
+  fi
 }
 setup() {
   need git; need python3; need cmake; need ninja; mkdir -p "$TOOLS_ROOT"
+  if [ -n "${IDF_PATH:-}" ] && command -v idf >/dev/null 2>&1; then
+    check_idf_version
+    return
+  fi
   if [ ! -d "$IDF_DIR/.git" ]; then
-    [ -z "${IDF_PATH:-}" ] || fail "IDF_PATH is not a Git checkout: $IDF_DIR"
+    [ -z "${IDF_PATH:-}" ] || fail "IDF_PATH is not a Git checkout and no Gentoo idf wrapper is available: $IDF_DIR"
     git clone --branch "$IDF_VERSION" --recursive https://github.com/espressif/esp-idf.git "$IDF_DIR"
   fi
   check_idf_version
   (cd "$IDF_DIR" && ./install.sh esp32s3)
 }
-load_idf() { check_idf_version; . "$IDF_DIR/export.sh" >/dev/null; }
+load_idf() {
+  check_idf_version
+  if [ "$IDF_CLI_KIND" = python ]; then . "$IDF_DIR/export.sh" >/dev/null; fi
+}
 parse_spec() {
   if [ "${1:-}" = "--spec" ]; then [ "$#" -ge 2 ] || fail "--spec requires a file"; TARGET_SPEC=$2; shift 2; fi
   [ "$#" -eq 0 ] || fail "unexpected arguments: $*"
@@ -115,13 +153,13 @@ case "$command_name" in
     mkdir -p "$ROOT/.cgnix"
     previous_target=$(cat "$ROOT/.cgnix/last-idf-target" 2>/dev/null || true)
     if [ "$previous_target" != "$idf_target" ]; then
-      idf.py set-target "$idf_target"
+      run_idf set-target "$idf_target"
       printf '%s\n' "$idf_target" > "$ROOT/.cgnix/last-idf-target"
     fi
     case "$TARGET_SPEC" in
       *.profile.json)
         python3 "$PROFILE_TOOL" configure --spec "$TARGET_SPEC"
-        idf.py reconfigure
+        run_idf reconfigure
         sdkconfig_name=$(cat "$ROOT/build/generated/sdkconfig.filename")
         sdkconfig_path="$ROOT/build/generated/$sdkconfig_name"
         [ -s "$sdkconfig_path" ] || fail "ESP-IDF did not produce the selected sdkconfig: $sdkconfig_path"
@@ -135,13 +173,13 @@ case "$command_name" in
         ;;
       *)
         python3 "$TARGET_TOOL" configure --spec "$TARGET_SPEC"
-        idf.py reconfigure
+        run_idf reconfigure
         ;;
     esac
-    idf.py build
+    run_idf build
     ;;
   clean) rm -rf "$ROOT/build" "$ROOT/.cgnix/last-idf-target" ;;
-  menuconfig) load_idf; cd "$ROOT"; idf.py menuconfig ;;
+  menuconfig) load_idf; cd "$ROOT"; run_idf menuconfig ;;
   -h|--help|help) usage ;;
   *) usage >&2; fail "unknown command: $command_name" ;;
 esac
