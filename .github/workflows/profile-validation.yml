@@ -55,5 +55,11 @@ jobs:
           python -m json.tool "$RUNNER_TEMP/cgnix-profile-output/cgnix-hardware-truth.json" >/dev/null
           ./cgnix profiles resolve --spec targets/yd-esp32-23-headless.profile.json --outdir "$RUNNER_TEMP/cgnix-headless-output"
           python -m json.tool "$RUNNER_TEMP/cgnix-headless-output/cgnix-hardware-truth.json" >/dev/null
+          ./cgnix configure --spec targets/yd-esp32-23.profile.json
+          python -m json.tool build/generated/cgnix-build-configuration.json >/dev/null
+          grep -q 'CONFIG_CGNIX_DISPLAY_BUILD=y' build/generated/sdkconfig.defaults.generated
+          grep -q '#define CGNIX_PIN_LCD_SCLK 12' build/generated/cgnix_board_config.h
+          ./cgnix configure --spec targets/yd-esp32-23-headless.profile.json
+          grep -q 'CONFIG_CGNIX_DISPLAY_BUILD=n' build/generated/sdkconfig.defaults.generated
       - name: Run profile resolver tests
         run: python -m unittest discover -s tests -v
