@@ -598,15 +598,62 @@ def resolve_profile_set(spec_path: Path) -> dict[str, Any]:
     psram = memory.get("psram")
     if not isinstance(psram, dict):
         errors.append("target.memory.psram object is required; set present=false when absent")
-    elif not isinstance(psram.get("present"), bool):
-        errors.append("target.memory.psram.present must be explicitly true or false")
-    elif psram["present"]:
+        psram = {}
+    psram_present = psram.get("present")
+    psram_build_enable = psram.get("build_enable")
+    if not isinstance(psram_present, bool):
+        errors.append("target.memory.psram.present must describe physical presence as true or false")
+        psram_present = False
+    if not isinstance(psram_build_enable, bool):
+        errors.append("target.memory.psram.build_enable must explicitly select PSRAM support in this image")
+        psram_build_enable = False
+    if psram_build_enable and not psram_present:
+        errors.append("target.memory.psram.build_enable cannot be true when physical PSRAM is absent")
+    if psram_present:
         if not isinstance(psram.get("size_mb"), int) or isinstance(psram.get("size_mb"), bool) or psram["size_mb"] <= 0:
-            errors.append("target.memory.psram.size_mb must be a positive integer when present")
+            errors.append("target.memory.psram.size_mb must be a positive integer when PSRAM is physically present")
+        if not isinstance(psram.get("type"), str) or not psram.get("type"):
+            errors.append("target.memory.psram.type must describe the physical memory interface")
+    if psram_build_enable:
         if psram.get("mode") not in ("quad", "oct"):
-            errors.append("target.memory.psram.mode must be quad or oct when present")
+            errors.append("target.memory.psram.mode must be quad or oct when PSRAM support is enabled")
         if not isinstance(psram.get("frequency_mhz"), int) or isinstance(psram.get("frequency_mhz"), bool) or psram["frequency_mhz"] <= 0:
-            errors.append("target.memory.psram.frequency_mhz must be a positive integer when present")
+            errors.append("target.memory.psram.frequency_mhz must be a positive integer when PSRAM support is enabled")
+
+    # Cross-check selected memory facts against the physical module population
+    # recorded by the board profile. Build mode/frequency remain target choices.
+    board_memory = board.get("memory_population", {})
+    if not isinstance(board_memory, dict):
+        errors.append("board.memory_population must be an object")
+        board_memory = {}
+    physical_flash = board_memory.get("flash", {})
+    if isinstance(physical_flash, dict) and physical_flash.get("present") is True:
+        expected_flash_size = physical_flash.get("size_mb")
+        if isinstance(expected_flash_size, int) and isinstance(flash, dict):
+            if flash.get("size_mb") != expected_flash_size:
+                errors.append(
+                    f"target flash size {flash.get('size_mb')} MiB does not match board module "
+                    f"population {expected_flash_size} MiB"
+                )
+    physical_psram = board_memory.get("psram", {})
+    if isinstance(physical_psram, dict) and isinstance(physical_psram.get("present"), bool):
+        if psram_present != physical_psram["present"]:
+            errors.append(
+                "target.memory.psram.present does not match the physical PSRAM presence "
+                "recorded by the selected board profile"
+            )
+        expected_psram_size = physical_psram.get("size_mb")
+        if psram_present and isinstance(expected_psram_size, int) and psram.get("size_mb") != expected_psram_size:
+            errors.append(
+                f"target PSRAM size {psram.get('size_mb')} MiB does not match board module "
+                f"population {expected_psram_size} MiB"
+            )
+        expected_psram_type = physical_psram.get("type")
+        if psram_present and expected_psram_type and psram.get("type") != expected_psram_type:
+            errors.append(
+                f"target PSRAM type {psram.get('type')!r} does not match board module "
+                f"population {expected_psram_type!r}"
+            )
     if not isinstance(console.get("enabled"), bool):
         errors.append("target.console.enabled must be explicitly true or false")
     for rail_id, rail in power_rails.items():
@@ -630,7 +677,10 @@ def resolve_profile_set(spec_path: Path) -> dict[str, Any]:
     # hard-block these without a module-specific pin map, but disclose them.
     memory_pins = set(gpio_constraints.get("spi0_flash_psram_caution_pins", []))
     psram = memory.get("psram", {}) if isinstance(memory, dict) else {}
-    if isinstance(psram, dict) and psram.get("present") and str(psram.get("mode", "")).lower() == "oct":
+    if psram_present and (
+        str(psram.get("type", "")).lower() == "octal"
+        or str(psram.get("mode", "")).lower() == "oct"
+    ):
         memory_pins.update(gpio_constraints.get("octal_flash_psram_caution_pins", []))
     for gpio in sorted(memory_pins.intersection(assignments)):
         warnings.append(
@@ -694,6 +744,7 @@ def resolve_profile_set(spec_path: Path) -> dict[str, Any]:
                 "model": board.get("model"),
                 "revision": board.get("pcb_revision"),
                 "module_marking": board.get("module_marking"),
+                "memory_population": board_memory,
                 "usb": board.get("usb", {}),
                 "power": board.get("power", {}),
                 "board_devices": resolved_board_devices,
