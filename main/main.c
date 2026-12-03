@@ -10,6 +10,7 @@
 #include "esp_timer.h"
 #include "cgnix_display.h"
 #include "cgnix_console.h"
+#include "cgnix_init.h"
 
 static const char *TAG="cgnix";
 
@@ -129,20 +130,7 @@ static void start_console(void)
 
 void app_main(void)
 {
-    cgnix_console_init();
-    cgnix_console_write("CGNIX booting...\n");
-#if CONFIG_CGNIX_DISPLAY_ENABLE
-    esp_err_t display_err=cgnix_display_init();
-    if(display_err!=ESP_OK) {
-        ESP_LOGW(TAG,"Optional display unavailable: %s",esp_err_to_name(display_err));
-        cgnix_console_printf("Display unavailable: %s\n",esp_err_to_name(display_err));
-    } else {
-        cgnix_console_write("Display driver: ST7789 / GMT020-02\n");
-        cgnix_console_refresh();
-    }
-#else
-    cgnix_console_write("Display disabled by configuration; running headless.\n");
-#endif
+    ESP_ERROR_CHECK(cgnix_init_run());
     esp_console_config_t console_config=ESP_CONSOLE_CONFIG_DEFAULT();
     ESP_ERROR_CHECK(esp_console_init(&console_config));
     register_commands();
