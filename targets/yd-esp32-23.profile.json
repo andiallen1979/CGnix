@@ -63,7 +63,8 @@
         "size_mb": 8,
         "type": "octal",
         "mode": "oct",
-        "frequency_mhz": 40
+        "frequency_mhz": 40,
+        "build_enable": true
       }
     },
     "console": {
