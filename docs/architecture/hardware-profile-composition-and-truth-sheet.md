@@ -365,3 +365,19 @@ The build identity hashes the composed target ID/hash, SoC/board/add-on profile 
 The truth-sheet SHA256 is computed over canonical UTF-8 JSON (sorted keys, compact separators) before adding the truth-sheet digest fields themselves. The manifest carries the hash-scope description. It intentionally excludes the final firmware artifact hash to avoid a self-referential image.
 
 CI uses synthetic sdkconfig fixtures to exercise the attestation contract. A real ESP-IDF configure/build and a physical boot are still required before this pipeline is hardware-validated.
+
+
+## 19. SoC GPIO routing and board voltage-domain constraints
+
+A GPIO assignment has more meaning than a pin number. The selected connection records whether it is:
+- a general GPIO input/output;
+- a peripheral signal routed through the GPIO Matrix;
+- a direct IO-MUX peripheral route requiring a documented signal-to-pin mapping.
+
+For ESP32-S3, the SoC profile records 45 GPIOs (GPIO0–21 and GPIO26–48), a GPIO Matrix with 175 peripheral input signals and 184 peripheral output signals, plus a separate direct IO-MUX route category. The current display target uses GPIO Matrix for SPI2 SCLK/MOSI/CS and ordinary GPIO outputs for DC/RESET. The resolver does not accept direct IO-MUX assignments unless the exact signal and GPIO route appears in the SoC profile.
+
+Some pins also have conditional memory/power relationships. The ESP32-S3 TRM identifies GPIO33–37 and GPIO47–48 as potentially powered by VDD_SPI or VDD3P3_CPU, with VDD_SPI selection affected by GPIO45 strapping and eFuse/register configuration. The resolver reports this as a caution for add-on pins and board-integrated devices; it does not infer the actual domain on a module.
+
+The YD-ESP32-23 onboard RGB LED uses GPIO48 in the upstream board description. Its profile preserves that source's not-yet-verified status and adds the SoC-level voltage-domain caution. Before changing the LED circuit or driving voltage assumptions, inspect the module/board schematic and establish the actual supply configuration.
+
+Source-derived routing detail and references are kept in `docs/research/esp32s3-gpio-routing.md`; board evidence remains in `CONTEXTS/QUIRKS/yd-esp32-23.md`.
