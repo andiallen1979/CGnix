@@ -1,0 +1,61 @@
+{
+  "profile_schema": 1,
+  "profile_type": "soc",
+  "id": "esp32s31",
+  "vendor": "Espressif",
+  "part": "ESP32-S31",
+  "architecture": "RISC-V",
+  "instruction_set": "RV32IMAFC with vendor extensions; verify toolchain ABI against current SDK",
+  "status": "research-profile-only; not a supported CGNIX build target",
+  "runtime_classes": {
+    "high_performance": {"cores": 2, "maximum_frequency_mhz": 320},
+    "low_power": {"cores": 1, "maximum_frequency_mhz": 40}
+  },
+  "memory": {
+    "hp_sram_kb": 512,
+    "lp_sram_kb": 32,
+    "rom_kb": 320,
+    "psram": {"interface": "250MHz 8-bit DDR", "in_package": true, "capacity": "module/package dependent"}
+  },
+  "address_translation": "Sv32 MMU",
+  "gpio": {
+    "programmable_gpio_count": 60,
+    "strapping_pins": 4,
+    "flash_connection_pins": 6,
+    "pin_mux_table": "not yet transcribed"
+  },
+  "capability_groups": [
+    "riscv-mmu", "dual-core-hp", "low-power-core", "simd",
+    "wifi-6", "bluetooth-le-5.4", "bluetooth-classic", "ieee-802.15.4",
+    "gigabit-ethernet-mac", "usb-2-high-speed-otg", "usb-serial-jtag",
+    "i2s", "sdio", "twai-can-fd", "lcd", "camera", "jpeg", "ppa", "2d-dma"
+  ],
+  "linux": {
+    "downstream_port": "https://github.com/espressif/linux",
+    "branch_observed": "integration/v6.18-esp32s31",
+    "status": "developer-preview",
+    "production_use": false,
+    "api_abi_guarantee": false,
+    "supported_soc_scope": "ESP32-S31 only"
+  },
+  "idf_target": null,
+  "build_support": {
+    "cgnix": false,
+    "reason": "No CGNIX ESP-IDF/RTOS target toolchain, board profile or validated driver set has been established for this SoC."
+  },
+  "evidence": [
+    {
+      "subject": "CPU, memory, MMU, GPIO and peripheral inventory",
+      "class": "manufacturer-datasheet",
+      "source": "ESP32-S31 Series Datasheet pre-release v0.6, pp. 1, 5 and relevant peripheral sections",
+      "url": "https://documentation.espressif.com/esp32-s31_datasheet_en.pdf",
+      "status": "research profile; datasheet is preliminary"
+    },
+    {
+      "subject": "Espressif Linux downstream kernel",
+      "class": "vendor-upstream-source",
+      "source": "https://github.com/espressif/linux",
+      "status": "developer preview; no production or ABI stability guarantee"
+    }
+  ]
+}
