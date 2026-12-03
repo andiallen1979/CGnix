@@ -22,3 +22,6 @@ venv/
 *.elf
 *.map
 *.uf2
+
+# Local target selection state
+.cgnix/
