@@ -86,5 +86,46 @@ class ProfileResolutionTests(unittest.TestCase):
             cgnix_profile.resolve_profile_set(self.spec_path)
 
 
+    def test_board_integrated_rgb_is_preserved_as_expected_inventory(self):
+        result = cgnix_profile.resolve_profile_set(self.spec_path)
+        rgb = result["hardware"]["board_integrated_devices"][0]
+        self.assertEqual(rgb["instance"], "onboard_rgb")
+        self.assertEqual(rgb["gpio"], 48)
+        self.assertEqual(rgb["found_state"], "not-probed")
+        self.assertIn("not verified", rgb["evidence_status"])
+
+    def test_octal_memory_pin_use_is_reported_as_caution(self):
+        spec = self.read_spec()
+        spec["target"]["addons"][0]["connections"]["cs"]["gpio"] = 34
+        self.write_spec(spec)
+        result = cgnix_profile.resolve_profile_set(self.spec_path)
+        self.assertTrue(any("GPIO34" in warning and "flash/PSRAM" in warning
+                            for warning in result["validation"]["warnings"]))
+
+    def test_addon_power_rail_voltage_must_match_module_limits(self):
+        spec = self.read_spec()
+        spec["target"]["power"]["rails"]["3v3"]["voltage_v"] = 5.0
+        self.write_spec(spec)
+        with self.assertRaisesRegex(cgnix_profile.ProfileError, "outside module range"):
+            cgnix_profile.resolve_profile_set(self.spec_path)
+
+    def test_selected_bus_instance_must_exist_in_soc_profile(self):
+        spec = self.read_spec()
+        spec["target"]["addons"][0]["connections"]["sclk"]["bus"] = "spi9"
+        self.write_spec(spec)
+        with self.assertRaisesRegex(cgnix_profile.ProfileError, "not listed in SoC"):
+            cgnix_profile.resolve_profile_set(self.spec_path)
+
+    def test_resolve_writes_prebuild_manifest_and_report(self):
+        result = cgnix_profile.resolve_profile_set(self.spec_path)
+        outdir = Path(self.tmp.name) / "output"
+        cgnix_profile.write_outputs(result, outdir)
+        manifest = json.loads((outdir / "cgnix-hardware-truth.json").read_text(encoding="utf-8"))
+        report = (outdir / "cgnix-hardware-truth.txt").read_text(encoding="utf-8")
+        self.assertEqual(manifest["manifest_status"], "pre-build-profile-resolution-only")
+        self.assertIn('"found_state": "not-probed"', (outdir / "cgnix-hardware-truth.json").read_text(encoding="utf-8"))
+        self.assertIn("not the final firmware build truth sheet", report)
+
+
 if __name__ == "__main__":
     unittest.main()
