@@ -226,6 +226,9 @@ def resolve_profile_set(spec_path: Path) -> dict[str, Any]:
                                 f"outside module range {limits[0]}..{limits[1]} V"
                             )
             gpio = _flatten_gpio(connection)
+            if "gpio" in connection and gpio is None:
+                errors.append(f"add-on {instance}.{signal_name}: GPIO assignment must be an integer")
+                continue
             if gpio is None:
                 continue
             if not present or not connected:
@@ -294,8 +297,9 @@ def resolve_profile_set(spec_path: Path) -> dict[str, Any]:
             "device": device,
             "physical_presence": present,
             "connected_or_wired": connected,
-            "driver_compiled": driver_build,
-            "boot_policy": "enabled" if boot_enable else "disabled",
+            "driver_build_requested": driver_build,
+            "boot_enable_requested": boot_enable,
+            "runtime_state": "not-available-before-boot",
             "connections": connections,
             "evidence_status": addon.get("status"),
             "driver_implementation": addon_driver.get("implementation") if isinstance(addon_driver, dict) else None,
@@ -318,6 +322,8 @@ def resolve_profile_set(spec_path: Path) -> dict[str, Any]:
         gpio = device.get("gpio")
         if not isinstance(gpio, int):
             continue
+        if not _in_ranges(gpio, bonded_ranges):
+            errors.append(f"board device {device.get('id', 'unknown')} uses non-bonded GPIO{gpio}")
         for owner in assignments.get(gpio, []):
             errors.append(
                 f"GPIO{gpio} is assigned to board device {device.get('id', 'unknown')} "
@@ -366,6 +372,7 @@ def resolve_profile_set(spec_path: Path) -> dict[str, Any]:
     }
     return {
         "manifest_schema": 1,
+        "manifest_status": "pre-build-profile-resolution-only",
         "generator_version": GENERATOR_VERSION,
         "target": {
             "id": target_id,
@@ -442,8 +449,8 @@ def render_report(manifest: dict[str, Any]) -> str:
             f"  {device['instance']}: {device['profile_id']} expected="
             f"{'present' if device['physical_presence'] else 'absent'} "
             f"connected={'yes' if device['connected_or_wired'] else 'no'} "
-            f"driver_compiled={'yes' if device['driver_compiled'] else 'no'} "
-            f"boot={device['boot_policy']}"
+            f"driver_build_requested={'yes' if device['driver_build_requested'] else 'no'} "
+            f"boot_enable_requested={'yes' if device['boot_enable_requested'] else 'no'}"
         )
     lines += ["", "Pin assignments:"]
     for pin in hw["pin_assignments"]:
@@ -453,6 +460,7 @@ def render_report(manifest: dict[str, Any]) -> str:
     lines.extend([f"  - {warning}" for warning in warnings] if warnings else ["  none"])
     lines += [
         "",
+        "Manifest status: pre-build profile resolution only; not the final firmware build truth sheet.",
         "Runtime discovery: not performed by the profile resolver.",
         "Electrical verification: not implied by successful profile resolution.",
     ]
