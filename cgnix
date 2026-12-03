@@ -8,6 +8,7 @@ DEFAULT_SPEC="$ROOT/targets/yd-esp32-23.profile.json"
 TARGET_SPEC="${CGNIX_TARGET_SPEC:-$DEFAULT_SPEC}"
 TARGET_TOOL="$ROOT/tools/cgnix-target.py"
 PROFILE_TOOL="$ROOT/tools/cgnix_profile.py"
+TRUTH_TOOL="$ROOT/tools/cgnix_build_truth.py"
 
 usage() { cat <<'EOF'
 Usage: ./cgnix <setup|targets|spec|profiles|configure|build|clean|menuconfig>
@@ -17,6 +18,7 @@ Usage: ./cgnix <setup|targets|spec|profiles|configure|build|clean|menuconfig>
   profiles validate --spec FILE
   profiles resolve --spec FILE [--outdir DIR]
   profiles configure --spec FILE [--outdir DIR]
+  profiles attest --resolved FILE --sdkconfig FILE [--outdir DIR]
   configure [--spec FILE] Generate profile-derived build inputs
   build [--spec FILE]    Configure and build selected target
   clean                  Remove generated build output
@@ -81,9 +83,13 @@ case "$command_name" in
     need python3; python3 "$TARGET_TOOL" validate --spec "$2"
     ;;
   profiles)
-    [ "${1:-}" = validate ] || [ "${1:-}" = resolve ] || [ "${1:-}" = configure ] || fail "usage: ./cgnix profiles <validate|resolve|configure> --spec FILE"
+    [ "${1:-}" = validate ] || [ "${1:-}" = resolve ] || [ "${1:-}" = configure ] || [ "${1:-}" = attest ] || fail "usage: ./cgnix profiles <validate|resolve|configure|attest> ..."
     profile_action=$1; shift; need python3
-    python3 "$PROFILE_TOOL" "$profile_action" "$@"
+    if [ "$profile_action" = attest ]; then
+      python3 "$TRUTH_TOOL" "$@"
+    else
+      python3 "$PROFILE_TOOL" "$profile_action" "$@"
+    fi
     ;;
   configure)
     parse_spec "$@"; need python3
@@ -113,10 +119,25 @@ case "$command_name" in
       printf '%s\n' "$idf_target" > "$ROOT/.cgnix/last-idf-target"
     fi
     case "$TARGET_SPEC" in
-      *.profile.json) python3 "$PROFILE_TOOL" configure --spec "$TARGET_SPEC" ;;
-      *) python3 "$TARGET_TOOL" configure --spec "$TARGET_SPEC" ;;
+      *.profile.json)
+        python3 "$PROFILE_TOOL" configure --spec "$TARGET_SPEC"
+        idf.py reconfigure
+        sdkconfig_name=$(cat "$ROOT/build/generated/sdkconfig.filename")
+        sdkconfig_path="$ROOT/build/generated/$sdkconfig_name"
+        [ -s "$sdkconfig_path" ] || fail "ESP-IDF did not produce the selected sdkconfig: $sdkconfig_path"
+        source_revision=$(git -C "$ROOT" rev-parse HEAD 2>/dev/null || printf 'unknown')
+        python3 "$TRUTH_TOOL" \
+          --resolved "$ROOT/build/profile-resolution/cgnix-hardware-truth.json" \
+          --sdkconfig "$sdkconfig_path" \
+          --outdir "$ROOT/build/generated" \
+          --idf-version "$IDF_VERSION" \
+          --source-revision "$source_revision"
+        ;;
+      *)
+        python3 "$TARGET_TOOL" configure --spec "$TARGET_SPEC"
+        idf.py reconfigure
+        ;;
     esac
-    idf.py reconfigure
     idf.py build
     ;;
   clean) rm -rf "$ROOT/build" "$ROOT/.cgnix/last-idf-target" ;;
