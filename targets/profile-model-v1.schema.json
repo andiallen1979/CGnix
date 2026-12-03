@@ -369,6 +369,112 @@
         }
       },
       "additionalProperties": true
+    },
+    "gpio": {
+      "type": "object",
+      "properties": {
+        "physical_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "bonded_gpio_ranges": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "integer",
+                "minimum": 0
+              },
+              {
+                "type": "integer",
+                "minimum": 0
+              }
+            ],
+            "minItems": 2,
+            "maxItems": 2
+          }
+        },
+        "unbonded_gpio_range": {
+          "type": "array",
+          "prefixItems": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "integer",
+              "minimum": 0
+            }
+          ],
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "rtc_gpio_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "matrix": {
+          "type": "object",
+          "properties": {
+            "supported": {
+              "type": "boolean"
+            },
+            "peripheral_input_signals": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "peripheral_output_signals": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "default_policy": {
+              "type": "string"
+            },
+            "notes": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": true
+        },
+        "io_mux": {
+          "type": "object",
+          "properties": {
+            "direct_routes_available": {
+              "type": "boolean"
+            },
+            "direct_signal_routes": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "bus",
+                  "signal",
+                  "gpio"
+                ],
+                "properties": {
+                  "bus": {
+                    "type": "string"
+                  },
+                  "signal": {
+                    "type": "string"
+                  },
+                  "gpio": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "additionalProperties": true
+              }
+            },
+            "notes": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true
     }
   },
   "allOf": [
