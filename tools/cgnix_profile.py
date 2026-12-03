@@ -1045,9 +1045,18 @@ def configure_profile_set(manifest: dict[str, Any], outdir: Path, resolution_out
         "build_configuration_schema": 1,
         "status": "generated-build-inputs-not-compiled",
         "target_id": build["target_id"],
+        "target_revision": manifest["target"]["revision"],
         "idf_target": build["idf_target"],
         "source_spec": manifest["source_spec"],
         "profiles": manifest["profiles"],
+        "profile_revision_lock": {
+            "soc": manifest["profiles"]["soc"]["revision"],
+            "board": manifest["profiles"]["board"]["revision"],
+            "addons": [
+                {"instance": item["instance"], "revision": item["revision"]}
+                for item in manifest["profiles"]["addons"]
+            ],
+        },
         "manifest_sha256": build["manifest_sha256"],
         "display": build["display"],
         "memory_population": hw["board"].get("memory_population", {}),
