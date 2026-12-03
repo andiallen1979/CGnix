@@ -7,12 +7,15 @@ IDF_DIR="${IDF_PATH:-$TOOLS_ROOT/esp-idf-$IDF_VERSION}"
 DEFAULT_SPEC="$ROOT/targets/yd-esp32-23.json"
 TARGET_SPEC="${CGNIX_TARGET_SPEC:-$DEFAULT_SPEC}"
 TARGET_TOOL="$ROOT/tools/cgnix-target.py"
+PROFILE_TOOL="$ROOT/tools/cgnix_profile.py"
 
 usage() { cat <<'EOF'
-Usage: ./cgnix <setup|targets|spec|configure|build|clean|menuconfig>
+Usage: ./cgnix <setup|targets|spec|profiles|configure|build|clean|menuconfig>
   setup                  Install pinned ESP-IDF v6.1.1
   targets list           List target specification files
   spec validate --spec FILE
+  profiles validate --spec FILE
+  profiles resolve --spec FILE [--outdir DIR]
   configure [--spec FILE] Generate target-derived configuration
   build [--spec FILE]    Configure and build selected target
   clean                  Remove generated build output
@@ -46,12 +49,17 @@ case "$command_name" in
   setup) setup ;;
   targets)
     [ "${1:-}" = list ] || fail "usage: ./cgnix targets list"
-    for file in "$ROOT"/targets/*.json; do [ -f "$file" ] && printf '%s\n' "$file"; done
+    find "$ROOT/targets" -type f -name "*.json" -print | sort
     ;;
   spec)
     [ "${1:-}" = validate ] || fail "usage: ./cgnix spec validate --spec FILE"
     shift; [ "${1:-}" = --spec ] && [ "$#" -ge 2 ] || fail "spec validate requires --spec FILE"
     need python3; python3 "$TARGET_TOOL" validate --spec "$2"
+    ;;
+  profiles)
+    [ "$1" = validate ] || [ "$1" = resolve ] || fail "usage: ./cgnix profiles <validate|resolve> --spec FILE"
+    profile_action=$1; shift; need python3
+    python3 "$PROFILE_TOOL" "$profile_action" "$@"
     ;;
   configure)
     parse_spec "$@"; need python3
