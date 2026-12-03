@@ -1,0 +1,30 @@
+name: Hardware profile validation
+
+on:
+  push:
+    paths:
+      - "targets/**"
+      - "tools/cgnix_profile.py"
+      - "tests/test_profile_resolution.py"
+      - ".github/workflows/profile-validation.yml"
+  pull_request:
+    paths:
+      - "targets/**"
+      - "tools/cgnix_profile.py"
+      - "tests/test_profile_resolution.py"
+      - ".github/workflows/profile-validation.yml"
+
+jobs:
+  profile-validation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validate profile catalog and composed YD target
+        run: |
+          python -m json.tool targets/profile-model-v1.schema.json >/dev/null
+          python tools/cgnix_profile.py validate --spec targets/yd-esp32-23.profile.json
+      - name: Run profile resolver tests
+        run: python -m unittest discover -s tests -v
