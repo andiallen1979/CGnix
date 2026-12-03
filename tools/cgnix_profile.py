@@ -400,8 +400,8 @@ def resolve_profile_set(spec_path: Path) -> dict[str, Any]:
         if not isinstance(boot_enable, bool):
             errors.append(f"add-on {instance}.driver.boot_enable must be true or false")
             boot_enable = False
-        if driver_build and not present:
-            errors.append(f"add-on {instance}: driver cannot be built for a device declared physically absent")
+        # Driver inclusion is a build capability choice and may be true even
+        # when optional hardware is not fitted/connected on this target.
         if boot_enable and not driver_build:
             errors.append(f"add-on {instance}: boot_enable requires driver.build=true")
         if boot_enable and not connected:
@@ -445,8 +445,10 @@ def resolve_profile_set(spec_path: Path) -> dict[str, Any]:
             if gpio is None:
                 continue
             if not present or not connected:
-                errors.append(f"add-on {instance}.{signal_name}: GPIO mapping exists while add-on is not present/connected")
-                continue
+                warnings.append(
+                    f"add-on {instance}.{signal_name}: GPIO route is reserved/configured for an optional "
+                    "device that is currently declared absent or disconnected"
+                )
             bus_name = connection.get("bus")
             role = str(spec_signal.get("role", ""))
             expected_bus_type = None
