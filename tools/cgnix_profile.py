@@ -180,18 +180,66 @@ def resolve_profile_set(spec_path: Path) -> dict[str, Any]:
             signal.get("name") for signal in signals
             if isinstance(signal, dict) and signal.get("required", True)
         }
+        present = bool(entry.get("present", True))
+        connected = bool(entry.get("connected", bool(connections)))
+        driver_cfg = entry.get("driver", {})
+        if not isinstance(driver_cfg, dict):
+            errors.append(f"add-on {instance}.driver must be an object")
+            driver_cfg = {}
+        driver_build = bool(driver_cfg.get("build", False))
+        boot_enable = bool(driver_cfg.get("boot_enable", False))
+        if driver_build and not present:
+            errors.append(f"add-on {instance}: driver cannot be built for a device declared physically absent")
+        if boot_enable and not driver_build:
+            errors.append(f"add-on {instance}: boot_enable requires driver.build=true")
+        if boot_enable and not connected:
+            errors.append(f"add-on {instance}: boot_enable requires connected=true")
+        if connected and not present:
+            errors.append(f"add-on {instance}: connected=true conflicts with present=false")
         for name in sorted(n for n in required_names if isinstance(n, str)):
-            if name not in connections:
+            if present and connected and name not in connections:
                 errors.append(f"add-on {instance}: required signal {name!r} has no target connection")
 
         addon_class = str(device.get("class", "device"))
+        signal_specs = {
+            signal.get("name"): signal for signal in signals
+            if isinstance(signal, dict) and isinstance(signal.get("name"), str)
+        }
+        power_rails = target.get("power", {}).get("rails", {})
         for signal_name, connection in connections.items():
             if not isinstance(connection, dict):
                 errors.append(f"add-on {instance} signal {signal_name}: connection must be an object")
                 continue
+            spec_signal = signal_specs.get(signal_name, {})
+            rail_name = connection.get("rail")
+            if rail_name is not None:
+                rail = power_rails.get(rail_name) if isinstance(power_rails, dict) else None
+                if rail is None:
+                    errors.append(f"add-on {instance}.{signal_name}: target power rail {rail_name!r} is not declared")
+                else:
+                    limits = spec_signal.get("voltage_v")
+                    if limits and isinstance(rail, dict) and isinstance(rail.get("voltage_v"), (int, float)):
+                        voltage = float(rail["voltage_v"])
+                        if not float(limits[0]) <= voltage <= float(limits[1]):
+                            errors.append(
+                                f"add-on {instance}.{signal_name}: rail {rail_name} is {voltage:g} V, "
+                                f"outside module range {limits[0]}..{limits[1]} V"
+                            )
             gpio = _flatten_gpio(connection)
             if gpio is None:
                 continue
+            if not present or not connected:
+                errors.append(f"add-on {instance}.{signal_name}: GPIO mapping exists while add-on is not present/connected")
+                continue
+            bus_name = connection.get("bus")
+            if bus_name:
+                bus_type = re.match(r"[a-zA-Z]+", str(bus_name))
+                instances = soc.get("peripherals", {}).get(bus_type.group(0).lower(), {}).get("instances", []) if bus_type else []
+                if instances and str(bus_name).upper() not in [str(x).upper() for x in instances]:
+                    errors.append(
+                        f"add-on {instance}.{signal_name}: bus {bus_name!r} is not listed in "
+                        f"SoC peripheral profile as an available instance"
+                    )
             if not _in_ranges(gpio, bonded_ranges):
                 errors.append(
                     f"add-on {instance} signal {signal_name} uses GPIO{gpio}, which is not in the "
@@ -227,23 +275,30 @@ def resolve_profile_set(spec_path: Path) -> dict[str, Any]:
             if gpio in uart0_pins:
                 warnings.append(f"add-on {instance}.{signal_name} uses default UART0 GPIO{gpio}")
 
-        display_build = bool(features.get("display", False))
-        if addon_class == "display" and bool(entry.get("enabled", True)) != display_build:
+        if addon_class == "display" and driver_build != bool(features.get("display", False)):
             errors.append(
-                f"add-on {instance}: enabled must match target.build.features.display "
-                "until per-add-on driver selection is represented"
+                f"add-on {instance}: driver.build must match target.build.features.display "
+                "until feature aggregation is generalized"
+            )
+        addon_driver = addon.get("driver", {})
+        availability = addon_driver.get("availability") if isinstance(addon_driver, dict) else None
+        if driver_build and availability not in ("implemented", "baseline-implementation"):
+            errors.append(
+                f"add-on {instance}: profile does not declare an implemented driver "
+                "(driver.availability must be 'implemented' or 'baseline-implementation')"
             )
         resolved_devices.append({
             "instance": instance,
             "profile_id": addon.get("id"),
             "profile_type": "addon",
             "device": device,
-            "physical_presence": entry.get("enabled", True),
-            "connected_or_wired": True,
-            "driver_compiled": bool(entry.get("enabled", True)),
-            "boot_policy": "enabled" if entry.get("enabled", True) else "disabled",
+            "physical_presence": present,
+            "connected_or_wired": connected,
+            "driver_compiled": driver_build,
+            "boot_policy": "enabled" if boot_enable else "disabled",
             "connections": connections,
             "evidence_status": addon.get("status"),
+            "driver_implementation": addon_driver.get("implementation") if isinstance(addon_driver, dict) else None,
         })
 
     for gpio, owners in sorted(assignments.items()):
@@ -271,6 +326,9 @@ def resolve_profile_set(spec_path: Path) -> dict[str, Any]:
 
     memory = target.get("memory")
     console = target.get("console")
+    rails = target.get("power", {}).get("rails", {})
+    if not isinstance(rails, dict):
+        errors.append("target.power.rails must be an object")
     if not isinstance(memory, dict) or not isinstance(memory.get("flash"), dict):
         errors.append("target.memory.flash is required")
     if not isinstance(memory, dict) or not isinstance(memory.get("psram"), dict):
@@ -383,6 +441,7 @@ def render_report(manifest: dict[str, Any]) -> str:
         lines.append(
             f"  {device['instance']}: {device['profile_id']} expected="
             f"{'present' if device['physical_presence'] else 'absent'} "
+            f"connected={'yes' if device['connected_or_wired'] else 'no'} "
             f"driver_compiled={'yes' if device['driver_compiled'] else 'no'} "
             f"boot={device['boot_policy']}"
         )
