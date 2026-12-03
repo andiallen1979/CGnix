@@ -133,6 +133,7 @@ def configure(spec_path):
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "sdkconfig.defaults.generated").write_text(sdkconfig(spec), encoding="utf-8")
     (OUT / "sdkconfig.filename").write_text(f'sdkconfig.{spec["target"]["id"]}.{digest[:16]}\\n', encoding="utf-8")
+    (OUT / "idf-target.txt").write_text(spec["target"]["soc"]["idf_target"] + "\n", encoding="utf-8")
     (OUT / "cgnix_board_config.h").write_text(c_header(spec, digest), encoding="utf-8")
     capabilities = {
         "target_id": spec["target"]["id"],
