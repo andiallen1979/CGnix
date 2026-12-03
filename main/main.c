@@ -9,7 +9,6 @@
 #include "esp_heap_caps.h"
 #include "esp_system.h"
 #include "esp_log.h"
-#include "esp_console.h"
 
 #include "cgnix_display.h"
 
@@ -118,14 +117,8 @@ static void start_console(void)
         ESP_CONSOLE_DEV_USB_SERIAL_JTAG_CONFIG_DEFAULT();
 
     esp_console_repl_t *repl = NULL;
-
-    /* ESP-IDF 6.1's USB Serial/JTAG REPL uses the active stdio backend.
-     * Creating the REPL initializes the console subsystem itself.
-     */
     ESP_ERROR_CHECK(esp_console_new_repl_usb_serial_jtag(
         &device_config, &repl_config, &repl));
-
-    register_commands();
     ESP_ERROR_CHECK(esp_console_start_repl(repl));
 }
 
@@ -141,6 +134,9 @@ void app_main(void)
         ESP_LOGI(TAG, "ST7789 initialized; screen cleared to black");
     }
 
+    esp_console_config_t console_config = ESP_CONSOLE_CONFIG_DEFAULT();
+    ESP_ERROR_CHECK(esp_console_init(&console_config));
+    register_commands();
     start_console();
 
     ESP_LOGI(TAG, "CGNIX command console ready");
