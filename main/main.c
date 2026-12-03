@@ -121,7 +121,6 @@ static void register_commands(void)
         {.command="clear",.help="Clear console scrollback and display",.func=&cmd_clear},
         {.command="reboot",.help="Restart the device",.func=&cmd_reboot},
     };
-    ESP_ERROR_CHECK(esp_console_register_help_command());
     for(size_t i=0;i<sizeof(commands)/sizeof(commands[0]);++i)
         ESP_ERROR_CHECK(esp_console_cmd_register(&commands[i]));
 }
@@ -134,16 +133,16 @@ static void start_console(void)
     esp_console_dev_usb_serial_jtag_config_t device_config=
         ESP_CONSOLE_DEV_USB_SERIAL_JTAG_CONFIG_DEFAULT();
     esp_console_repl_t *repl=NULL;
+
+    /* The IDF stdio REPL initializes esp_console and registers help itself. */
     ESP_ERROR_CHECK(esp_console_new_repl_usb_serial_jtag(&device_config,&repl_config,&repl));
+    register_commands();
+    cgnix_console_write("USB Serial/JTAG console ready. Type help.\n");
     ESP_ERROR_CHECK(esp_console_start_repl(repl));
 }
 
 void app_main(void)
 {
     ESP_ERROR_CHECK(cgnix_init_run());
-    esp_console_config_t console_config=ESP_CONSOLE_CONFIG_DEFAULT();
-    ESP_ERROR_CHECK(esp_console_init(&console_config));
-    register_commands();
-    cgnix_console_write("USB Serial/JTAG console ready. Type help.\n");
     start_console();
 }
