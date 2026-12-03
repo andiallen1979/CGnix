@@ -12,6 +12,7 @@ on:
     paths:
       - "targets/**"
       - "tools/cgnix_profile.py"
+      - "cgnix"
       - "tests/test_profile_resolution.py"
       - ".github/workflows/profile-validation.yml"
 
@@ -30,6 +31,7 @@ jobs:
       - name: Check command wrapper syntax and profile commands
         run: |
           sh -n cgnix
+          ./cgnix targets list
           ./cgnix profiles validate --spec targets/yd-esp32-23.profile.json
           ./cgnix profiles resolve --spec targets/yd-esp32-23.profile.json --outdir "$RUNNER_TEMP/cgnix-profile-output"
           python -m json.tool "$RUNNER_TEMP/cgnix-profile-output/cgnix-hardware-truth.json" >/dev/null
