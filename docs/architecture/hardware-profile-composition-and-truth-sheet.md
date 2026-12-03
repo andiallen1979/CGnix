@@ -381,3 +381,28 @@ Some pins also have conditional memory/power relationships. The ESP32-S3 TRM ide
 The YD-ESP32-23 onboard RGB LED uses GPIO48 in the upstream board description. Its profile preserves that source's not-yet-verified status and adds the SoC-level voltage-domain caution. Before changing the LED circuit or driving voltage assumptions, inspect the module/board schematic and establish the actual supply configuration.
 
 Source-derived routing detail and references are kept in `docs/research/esp32s3-gpio-routing.md`; board evidence remains in `CONTEXTS/QUIRKS/yd-esp32-23.md`.
+
+
+## 20. Profile revisions and compatibility locks
+
+The profile schema version and profile content revision are different:
+- `profile_schema` / `schema_version` describes the structure and interpretation rules of the file format.
+- `profile_revision` describes a particular published revision of a SoC, board or add-on profile.
+- `target.revision` describes the composed target itself.
+- `soc_profile_revision`, `board_profile_revision` and each add-on's `profile_revision` are explicit compatibility locks.
+
+The resolver must reject a target when a selected profile's actual `profile_revision` does not match the target's requested revision. Updating a profile's hardware facts or semantics requires incrementing that profile revision and updating composed targets that intentionally adopt it. Hashes identify exact file bytes; revision numbers communicate the intended profile version to engineers and tooling.
+
+The resolved manifest and generated build configuration carry both revision locks and content hashes. The build identity includes the composed target revision in addition to source/profile hashes.
+
+## 21. Optional driver inclusion is independent of fitted hardware
+
+A target can compile a driver for an optional device even when the physical add-on is absent or disconnected. This allows one image to support expansion hardware that may be attached later or only present on some installations.
+
+Keep the policy axes separate:
+- `present`: expected physical population;
+- `connected`: connected to the board in this target configuration;
+- `driver.build`: compile the driver into the image;
+- `driver.boot_enable`: initialize automatically during startup.
+
+A missing optional device may still have its driver compiled. Startup initialization requires the expected device to be present and connected; otherwise the resolver rejects boot enablement. Any reserved GPIO mapping for an absent/disconnected add-on remains an explicit target reservation and must be reported as such. It is not evidence that the peripheral was detected.
