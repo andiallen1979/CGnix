@@ -6,6 +6,7 @@
   "type": "object",
   "required": ["profile_schema", "profile_type", "id", "status"],
   "properties": {
+    "idf_target": {"type": ["string", "null"]},
     "profile_schema": {"const": 1},
     "profile_type": {"enum": ["soc", "board", "addon"]},
     "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9_-]*$"},
@@ -47,7 +48,7 @@
   "allOf": [
     {
       "if": {"properties": {"profile_type": {"const": "soc"}}},
-      "then": {"required": ["vendor", "part", "architecture", "idf_target", "constraints", "peripherals"]}
+      "then": {"required": ["vendor", "part", "architecture", "constraints", "peripherals"]}
     },
     {
       "if": {"properties": {"profile_type": {"const": "board"}}},
