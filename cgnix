@@ -4,7 +4,7 @@ ROOT=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 IDF_VERSION=v6.1.1
 TOOLS_ROOT="${CGNIX_TOOLS_ROOT:-$HOME/.cache/cgnix}"
 IDF_DIR="${IDF_PATH:-$TOOLS_ROOT/esp-idf-$IDF_VERSION}"
-DEFAULT_SPEC="$ROOT/targets/yd-esp32-23.json"
+DEFAULT_SPEC="$ROOT/targets/yd-esp32-23.profile.json"
 TARGET_SPEC="${CGNIX_TARGET_SPEC:-$DEFAULT_SPEC}"
 TARGET_TOOL="$ROOT/tools/cgnix-target.py"
 PROFILE_TOOL="$ROOT/tools/cgnix_profile.py"
@@ -77,27 +77,42 @@ case "$command_name" in
     need python3; python3 "$TARGET_TOOL" validate --spec "$2"
     ;;
   profiles)
-    [ "${1:-}" = validate ] || [ "${1:-}" = resolve ] || fail "usage: ./cgnix profiles <validate|resolve> --spec FILE"
+    [ "${1:-}" = validate ] || [ "${1:-}" = resolve ] || [ "${1:-}" = configure ] || fail "usage: ./cgnix profiles <validate|resolve|configure> --spec FILE"
     profile_action=$1; shift; need python3
     python3 "$PROFILE_TOOL" "$profile_action" "$@"
     ;;
   configure)
     parse_spec "$@"; need python3
-    python3 "$TARGET_TOOL" configure --spec "$TARGET_SPEC"
+    case "$TARGET_SPEC" in
+      *.profile.json) python3 "$PROFILE_TOOL" configure --spec "$TARGET_SPEC" ;;
+      *) python3 "$TARGET_TOOL" configure --spec "$TARGET_SPEC" ;;
+    esac
     ;;
   build)
     parse_spec "$@"; need python3
-    python3 "$TARGET_TOOL" validate --spec "$TARGET_SPEC"
+    case "$TARGET_SPEC" in
+      *.profile.json)
+        python3 "$PROFILE_TOOL" validate --spec "$TARGET_SPEC"
+        python3 "$PROFILE_TOOL" configure --spec "$TARGET_SPEC"
+        idf_target=$(cat "$ROOT/build/generated/idf-target.txt")
+        ;;
+      *)
+        python3 "$TARGET_TOOL" validate --spec "$TARGET_SPEC"
+        idf_target=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["target"]["soc"]["idf_target"])' "$TARGET_SPEC")
+        ;;
+    esac
     [ -d "$IDF_DIR/.git" ] || setup
     load_idf; cd "$ROOT"
-    idf_target=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["target"]["soc"]["idf_target"])' "$TARGET_SPEC")
     mkdir -p "$ROOT/.cgnix"
     previous_target=$(cat "$ROOT/.cgnix/last-idf-target" 2>/dev/null || true)
     if [ "$previous_target" != "$idf_target" ]; then
       idf.py set-target "$idf_target"
       printf '%s\n' "$idf_target" > "$ROOT/.cgnix/last-idf-target"
     fi
-    python3 "$TARGET_TOOL" configure --spec "$TARGET_SPEC"
+    case "$TARGET_SPEC" in
+      *.profile.json) : ;;
+      *) python3 "$TARGET_TOOL" configure --spec "$TARGET_SPEC" ;;
+    esac
     idf.py reconfigure
     idf.py build
     ;;
