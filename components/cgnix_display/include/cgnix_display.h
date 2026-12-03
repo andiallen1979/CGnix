@@ -1,22 +1,16 @@
 #pragma once
-
 #include <stdbool.h>
-
 #include "esp_err.h"
-
 #ifdef __cplusplus
 extern "C" {
 #endif
-
-/* Initialize the board's existing ST7789 wiring and leave the panel black. */
+#define CGNIX_DISPLAY_COLUMNS 40
+#define CGNIX_DISPLAY_ROWS 40
 esp_err_t cgnix_display_init(void);
-
-/* Clear visible pixels to black. The board's backlight is hard-wired on. */
 esp_err_t cgnix_display_clear(void);
-
-/* Control the panel display output (does not switch the hard-wired backlight). */
 esp_err_t cgnix_display_set_enabled(bool enabled);
-
+bool cgnix_display_is_ready(void);
+esp_err_t cgnix_display_draw_text_line(unsigned row, const char *text);
 #ifdef __cplusplus
 }
 #endif
