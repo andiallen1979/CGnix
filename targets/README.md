@@ -21,7 +21,9 @@ The old `modules/gmt020-02-8p.json` is retained as the initial module-profile dr
 
 ## Implementation status
 
-The profile catalog and common envelope schema are architecture/data foundations. The current generator still consumes the legacy inline target format. The composed profile draft is not yet a build input; do not switch the build over until profile resolution, semantic validation and generated-truth integration are implemented and tested.
+The stdlib-only profile resolver at `tools/cgnix_profile.py` now resolves the SoC, board and add-on references and performs an initial semantic validation pass. It checks profile consistency, required connections, power-rail compatibility, GPIO bonding and reservations, duplicate pin claims, peripheral bus references, and board-resident pin conflicts. It emits a pre-build hardware manifest/report and keeps requested driver inclusion distinct from compiled state.
+
+The resolver is not yet the production build input. The legacy generator still consumes `yd-esp32-23.json`. Do not switch the firmware build over until the profile model has complete target-schema validation, broader electrical/peripheral-route coverage, profile-to-sdkconfig integration, and reconciliation against the actual build configuration.
 
 ## Evidence discipline
 
@@ -36,3 +38,14 @@ Before adding a target, read:
 The ESP32-S31 profile is explicitly research-only. Espressif's Linux branch is a developer preview; it is retained as a future platform reference, not a current CGNIX target. See `docs/research/esp32s31-platform-profile.md`.
 
 See `docs/research/hardware-description-models.md` for source-derived architectural ideas and the CGNIX decisions based on them.
+
+
+## Resolver commands
+
+```sh
+./cgnix profiles validate --spec targets/yd-esp32-23.profile.json
+./cgnix profiles resolve --spec targets/yd-esp32-23.profile.json
+python -m unittest discover -s tests -v
+```
+
+The resolver output is a pre-build profile-resolution preview. Runtime devices are marked `not-probed`; successful validation does not assert electrical verification, driver compilation, or hardware initialization.
