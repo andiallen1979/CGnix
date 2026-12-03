@@ -1,0 +1,86 @@
+{
+  "profile_schema": 1,
+  "profile_type": "board",
+  "id": "yd-esp32-23",
+  "manufacturer": "YD",
+  "model": "YD-ESP32-23",
+  "pcb_revision": "2022-V1.3 / V2356",
+  "soc_profile": "../soc/esp32s3.json",
+  "module_marking": "ESP32-S3-N16R8",
+  "status": "fact-sheet-backed; some quirks remain unverified",
+  "usb": {
+    "connectors": [
+      {
+        "id": "usb_uart",
+        "connector": "USB-C",
+        "controller": "CH343P",
+        "role": ["usb-to-uart"],
+        "evidence": "CONTEXTS/parts/yd-esp32-23.md"
+      },
+      {
+        "id": "usb_native",
+        "connector": "USB-C",
+        "controller": "ESP32-S3 native USB",
+        "role": ["native-usb", "usb-serial-jtag-capable"],
+        "evidence": "CONTEXTS/parts/yd-esp32-23.md"
+      }
+    ],
+    "jumpers": {
+      "usb_otg": {
+        "function": "ties VBUS lines of the two USB-C connectors when closed",
+        "default": "inspect-physical-board",
+        "evidence_status": "board-source-documented-not-independently-measured"
+      },
+      "in_out": {
+        "function": "changes USB VBUS / 5Vin diode path when closed",
+        "default": "inspect-physical-board",
+        "evidence_status": "board-source-documented-not-independently-measured"
+      },
+      "rgb": {
+        "default": "inspect-physical-board",
+        "evidence_status": "board-source-describes-solder-jumper"
+      }
+    }
+  },
+  "pins": {
+    "reservations": [
+      {"gpio": 9, "signal": "display.dc", "status": "used-by-current-tested-project-baseline"},
+      {"gpio": 10, "signal": "display.cs", "status": "used-by-current-tested-project-baseline"},
+      {"gpio": 11, "signal": "display.mosi", "status": "used-by-current-tested-project-baseline"},
+      {"gpio": 12, "signal": "display.sclk", "status": "used-by-current-tested-project-baseline"},
+      {"gpio": 14, "signal": "display.reset", "status": "used-by-current-tested-project-baseline"}
+    ],
+    "board_devices": [
+      {
+        "id": "onboard_rgb",
+        "type": "addressable_rgb_led",
+        "gpio": 48,
+        "driver": "addressable-led/rmt-or-supported-neopixel-compatible",
+        "evidence_status": "upstream-board-source-reported; not verified on CGNIX unit",
+        "quirks_reference": "CONTEXTS/QUIRKS/yd-esp32-23.md#4-rgb-led-requires-addressable-led-signaling"
+      }
+    ]
+  },
+  "power": {
+    "five_volt_pin": {
+      "nominal_label": "5V",
+      "verification": "unverified-on-this-unit",
+      "warning": "Upstream source includes a third-party report of 3V3 behavior; measure before powering peripherals.",
+      "quirks_reference": "CONTEXTS/QUIRKS/yd-esp32-23.md#5-5v-pin-may-not-be-5v-on-every-board"
+    }
+  },
+  "evidence": [
+    {
+      "subject": "board identity and connector topology",
+      "source": "CONTEXTS/parts/yd-esp32-23.md",
+      "class": "observed-and-board-source-documented",
+      "status": "recorded"
+    },
+    {
+      "subject": "GPIO48 addressable RGB behavior",
+      "source": "CONTEXTS/QUIRKS/yd-esp32-23.md",
+      "class": "upstream-board-source-reported",
+      "status": "not-verified-on-CGNIX-unit"
+    }
+  ]
+}
