@@ -53,18 +53,18 @@ Initial commands:
 
 ## Hardware target specifications
 
-The existing firmware builder still uses the legacy inline target `targets/yd-esp32-23.json`. The new composable profile model is being brought in alongside it; it is not yet the active build input.
+The composed profile `targets/yd-esp32-23.profile.json` is now the default build input. The older inline target `targets/yd-esp32-23.json` remains available as a compatibility path while the profile-driven path is validated on the actual ESP-IDF toolchain.
 
 Start with:
 
 ```sh
 ./cgnix targets list
-./cgnix spec validate --spec targets/yd-esp32-23.json
-./cgnix configure --spec targets/yd-esp32-23.json
-./cgnix build --spec targets/yd-esp32-23.json
+./cgnix profiles validate --spec targets/yd-esp32-23.profile.json
+./cgnix profiles resolve --spec targets/yd-esp32-23.profile.json
+./cgnix configure
 ```
 
-The configure step validates the target and generates files under `build/generated/`:
+The profile configure step validates and resolves the composed target, then generates files under `build/generated/`:
 - ESP-IDF sdkconfig defaults;
 - board/pin configuration header;
 - machine-readable capability manifest;
@@ -91,17 +91,18 @@ A composed build target selects one SoC profile, one board profile and zero or m
 
 The initial catalog contains drafts for the ESP32-S3 SoC, YD-ESP32-23 board variant and GMT020-02-8P display add-on. `targets/yd-esp32-23.profile.json` composes those profiles and declares SPI2 once (10 MHz, mode 0); the headless variant is `targets/yd-esp32-23-headless.profile.json`. The existing `targets/yd-esp32-23.json` remains the legacy generator input while the new profile model is validated. The resolver checks profile references, board/SoC consistency, required add-on signal mappings, declared power rails and voltage ranges, GPIO bonding, board reservations, duplicate claims, selected buses, and current USB/JTAG/UART pin use. It retains conditional flash/PSRAM pin cautions and unverified board quirks. The ESP32-S3 pin data is still an initial validation subset: complete peripheral route validation and the exact N16R8 memory-pin mapping remain open.
 
-The resolver currently emits a **pre-build profile-resolution manifest** and human-readable report. It records exact profile hashes, target selection, pin assignments/reservations, expected add-ons, requested driver inclusion and boot policy, board-integrated devices, USB connectors, provenance and warnings. It explicitly marks devices as not probed and driver inclusion as requested, not compiled. It is not yet the final firmware hardware truth sheet and is not embedded in the image. The planned final sheet will be reconciled against the actual build configuration, embedded in firmware and consumed by the running OS; runtime discovery will populate a separate expected-versus-found state overlay.
+The resolver emits a **pre-build profile-resolution manifest** and human-readable report. The profile configure step now translates the composed target into ESP-IDF sdkconfig defaults and the generated board configuration header consumed by the existing ST7789 driver. Display pins, SPI clock/mode, geometry, DMA stripe size, RGB order and color inversion come from the selected add-on and composed bus configuration. It also writes a build-configuration record containing source profile hashes and the generated settings. These outputs are build inputs, not proof of compilation or hardware initialization. The manifest still explicitly marks devices as not probed and driver inclusion as requested, not compiled. Embedding a finalized build manifest in the firmware and exposing it to the running OS is a subsequent milestone; runtime discovery will populate a separate expected-versus-found state overlay.
 
 
-The new profile resolver can be used independently of the legacy build path:
+The profile tools can be used independently:
 
 ```sh
 ./cgnix profiles validate --spec targets/yd-esp32-23.profile.json
 ./cgnix profiles resolve --spec targets/yd-esp32-23.profile.json
+./cgnix profiles configure --spec targets/yd-esp32-23.profile.json
 ```
 
-The resolver writes `build/profile-resolution/cgnix-hardware-truth.json` and `cgnix-hardware-truth.txt`. The headless example demonstrates that the same profile architecture permits a target with no attached add-ons or configured buses. These are pre-build resolution outputs, not evidence of a completed firmware build or successful hardware initialization. The CI workflow checks the resolver, command wrapper and unit tests. Do not switch the normal build to the composed profile until profile-to-sdkconfig integration and actual build validation are complete.
+The resolver writes `build/profile-resolution/cgnix-hardware-truth.json` and `cgnix-hardware-truth.txt`. Profile configuration writes `build/generated/sdkconfig.defaults.generated`, `sdkconfig.filename`, `idf-target.txt`, `cgnix_board_config.h` and `cgnix-build-configuration.json`. The headless example demonstrates that the same profile architecture permits a target with no attached add-ons or configured buses. These are pre-build resolution outputs, not evidence of a completed firmware build or successful hardware initialization. The CI workflow checks the resolver, command wrapper and unit tests. The normal build entry point now selects the composed profile by default and generates profile-derived ESP-IDF configuration before invoking the toolchain. This integration has host-side tests and CI validation; an ESP-IDF compile and board flash are still required before calling the firmware path hardware-validated.
 
 Read `docs/architecture/hardware-profile-composition-and-truth-sheet.md` before extending these profiles. The original evidence remains in `CONTEXTS/`; profile records must preserve its verification boundaries rather than turning upstream reports into facts about every clone.
 
