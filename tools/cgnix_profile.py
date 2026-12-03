@@ -420,6 +420,22 @@ def resolve_profile_set(spec_path: Path) -> dict[str, Any]:
             "verify exact module memory pin mapping before use"
         )
 
+    usb_connectors = []
+    usb_profile = board.get("usb", {})
+    for connector in usb_profile.get("connectors", []) if isinstance(usb_profile, dict) else []:
+        if isinstance(connector, dict):
+            usb_connectors.append({
+                "id": connector.get("id"),
+                "connector": connector.get("connector"),
+                "controller": connector.get("controller"),
+                "roles": connector.get("role", []),
+                "expected_from_board_profile": True,
+                "found_state": "not-probed",
+                "comparison_result": "not-probed",
+                "runtime_state": "not-started",
+                "evidence": connector.get("evidence"),
+            })
+
     profile_hashes = {
         "soc": soc_hash,
         "board": board_hash,
@@ -470,8 +486,24 @@ def resolve_profile_set(spec_path: Path) -> dict[str, Any]:
                 {"gpio": gpio, "owners": sorted(owners, key=lambda x: x["owner"])}
                 for gpio, owners in sorted(assignments.items())
             ],
+            "pin_reservations": [
+                {"gpio": gpio, "reserved_for": sorted(owners)}
+                for gpio, owners in sorted(board_reservations.items())
+            ],
+            "conditional_pin_cautions": {
+                "spi0_flash_psram": gpio_constraints.get("spi0_flash_psram_caution_pins", []),
+                "octal_flash_psram": (
+                    gpio_constraints.get("octal_flash_psram_caution_pins", [])
+                    if psram.get("present") and str(psram.get("mode", "")).lower() == "oct" else []
+                ),
+                "strapping": sorted(strap_pins),
+                "usb_serial_jtag_default": sorted(usb_pins),
+                "jtag_default": sorted(jtag_pins),
+                "uart0_default": sorted(uart0_pins),
+            },
             "devices": resolved_devices,
             "board_integrated_devices": resolved_board_devices,
+            "usb_connectors": usb_connectors,
             "build_features": features,
         },
         "validation": {
@@ -508,9 +540,21 @@ def render_report(manifest: dict[str, Any]) -> str:
             f"driver_build_requested={'yes' if device['driver_build_requested'] else 'no'} "
             f"boot_enable_requested={'yes' if device['boot_enable_requested'] else 'no'}"
         )
+    lines += ["", "Board-integrated devices (expected from profile; not runtime-probed):"]
+    for device in hw["board_integrated_devices"]:
+        lines.append(
+            f"  {device['instance']}: GPIO{device['gpio'] if device['gpio'] is not None else 'n/a'} "
+            f"evidence={device['evidence_status']} found={device['found_state']}"
+        )
+    lines += ["", "USB connectors (expected from profile; not runtime-probed):"]
+    for connector in hw["usb_connectors"]:
+        lines.append(f"  {connector['id']}: {connector['connector']} / {connector['controller']}")
     lines += ["", "Pin assignments:"]
     for pin in hw["pin_assignments"]:
         lines.append(f"  GPIO{pin['gpio']}: " + ", ".join(owner["owner"] for owner in pin["owners"]))
+    lines += ["", "Pin reservations:"]
+    for pin in hw["pin_reservations"]:
+        lines.append(f"  GPIO{pin['gpio']}: " + ", ".join(pin["reserved_for"]))
     lines += ["", "Warnings:"]
     warnings = manifest["validation"]["warnings"]
     lines.extend([f"  - {warning}" for warning in warnings] if warnings else ["  none"])
