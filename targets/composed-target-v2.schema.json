@@ -149,7 +149,8 @@
             "psram": {
               "type": "object",
               "required": [
-                "present"
+                "present",
+                "build_enable"
               ],
               "properties": {
                 "present": {
@@ -168,6 +169,9 @@
                 "frequency_mhz": {
                   "type": "integer",
                   "minimum": 1
+                },
+                "build_enable": {
+                  "type": "boolean"
                 }
               }
             }
