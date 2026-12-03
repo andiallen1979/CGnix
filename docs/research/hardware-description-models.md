@@ -85,3 +85,10 @@ Do not import blindly:
 - Generic drivers must not contain board-specific GPIO assumptions.
 
 The source projects establish that these separations and generated configuration patterns are practical. The three CGNIX layers, immutable truth sheet, expected-versus-found comparison and runtime inventory are CGNIX design decisions built from those ideas.
+
+
+## Additional future-platform reference: Espressif Linux / ESP32-S31
+
+The ESP32-S31 deserves its own research-only SoC profile because its dual HP cores, LP core, Sv32 MMU, separate SRAM domains and expanded peripheral set are materially different from the ESP32-S3. The vendor's current Linux support is a developer preview and must not be treated as production support or as a Linux port for ESP32-S3.
+
+CGNIX records the platform as a future possibility while keeping it out of the supported build target list. See `targets/soc/esp32s31.json` and `docs/research/esp32s31-platform-profile.md`.
