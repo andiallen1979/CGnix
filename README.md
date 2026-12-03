@@ -42,6 +42,7 @@ Initial commands:
 - `help` — list commands
 - `uname` / `version` — show OS and firmware identity
 - `uptime` — show time since boot
+- `echo TEXT` — write text through the shared console
 - `mem` — report heap, internal RAM, DMA RAM and PSRAM
 - `ps` — report FreeRTOS task count and current task
 - `screen [status|black|on|off]` — inspect or control panel output
