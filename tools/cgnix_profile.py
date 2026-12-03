@@ -150,14 +150,38 @@ def resolve_profile_set(spec_path: Path) -> dict[str, Any]:
     if not isinstance(gpio_constraints, dict):
         errors.append("SoC constraints.gpio must be an object")
         gpio_constraints = {}
-    bonded_ranges = gpio_constraints.get("bonded_gpio_ranges", [])
-    if not isinstance(bonded_ranges, list):
+    bonded_ranges_raw = gpio_constraints.get("bonded_gpio_ranges", [])
+    bonded_ranges: list[list[int]] = []
+    if not isinstance(bonded_ranges_raw, list):
         errors.append("SoC bonded_gpio_ranges must be an array")
-        bonded_ranges = []
-    strap_pins = set(gpio_constraints.get("strap_pins", []))
-    usb_pins = set(gpio_constraints.get("usb_serial_jtag_default_pins", []))
-    jtag_pins = set(gpio_constraints.get("jtag_default_pins", []))
-    uart0_pins = set(gpio_constraints.get("uart0_default_pins", []))
+    else:
+        for index, pin_range in enumerate(bonded_ranges_raw):
+            if (
+                not isinstance(pin_range, list) or len(pin_range) != 2
+                or any(not isinstance(value, int) or isinstance(value, bool) for value in pin_range)
+                or pin_range[0] < 0 or pin_range[1] < pin_range[0]
+            ):
+                errors.append(f"SoC bonded_gpio_ranges[{index}] must be [minimum_gpio, maximum_gpio]")
+                continue
+            bonded_ranges.append(pin_range)
+
+    def read_pin_set(key: str) -> set[int]:
+        values = gpio_constraints.get(key, [])
+        if not isinstance(values, list):
+            errors.append(f"SoC constraints.gpio.{key} must be an array")
+            return set()
+        result: set[int] = set()
+        for value in values:
+            if not isinstance(value, int) or isinstance(value, bool) or value < 0:
+                errors.append(f"SoC constraints.gpio.{key} contains invalid GPIO value {value!r}")
+            else:
+                result.add(value)
+        return result
+
+    strap_pins = read_pin_set("strap_pins")
+    usb_pins = read_pin_set("usb_serial_jtag_default_pins")
+    jtag_pins = read_pin_set("jtag_default_pins")
+    uart0_pins = read_pin_set("uart0_default_pins")
 
     build_config = target.get("build", {})
     if not isinstance(build_config, dict):
@@ -200,6 +224,7 @@ def resolve_profile_set(spec_path: Path) -> dict[str, Any]:
         errors.append("SoC peripherals must be an object")
         soc_peripherals = {}
     allowed_bus_types = {"spi", "i2c", "uart", "i2s", "twai", "sdmmc", "usb", "ethernet"}
+    active_controllers: dict[str, str] = {}
     for bus_id, bus_cfg in bus_profiles_raw.items():
         if not isinstance(bus_id, str) or not re.fullmatch(r"[a-z][a-z0-9_-]*", bus_id):
             errors.append(f"invalid target bus id: {bus_id!r}")
@@ -223,7 +248,10 @@ def resolve_profile_set(spec_path: Path) -> dict[str, Any]:
         if not isinstance(soc_bus, dict):
             soc_bus = {}
         instances = soc_bus.get("instances", [])
-        if instances and controller.upper() not in [str(value).upper() for value in instances]:
+        if not isinstance(instances, list) or any(not isinstance(value, str) for value in instances):
+            errors.append(f"SoC peripherals.{bus_type}.instances must be an array of controller names")
+            instances = []
+        if instances and controller.upper() not in [value.upper() for value in instances]:
             errors.append(
                 f"target.buses.{bus_id}: controller {controller!r} is not available "
                 f"in SoC peripheral class {bus_type!r}"
@@ -232,6 +260,16 @@ def resolve_profile_set(spec_path: Path) -> dict[str, Any]:
             warnings.append(
                 f"target.buses.{bus_id}: SoC profile does not enumerate {bus_type} controller instances"
             )
+        if enabled:
+            controller_key = controller.upper()
+            previous_bus = active_controllers.get(controller_key)
+            if previous_bus is not None:
+                errors.append(
+                    f"SoC controller {controller} is enabled by both target buses "
+                    f"{previous_bus!r} and {bus_id!r}; declare one bus instance and share it"
+                )
+            else:
+                active_controllers[controller_key] = bus_id
         if bus_type in {"spi", "i2c", "i2s"}:
             frequency = bus_cfg.get("clock_hz")
             if not isinstance(frequency, int) or isinstance(frequency, bool) or frequency <= 0:
@@ -283,8 +321,9 @@ def resolve_profile_set(spec_path: Path) -> dict[str, Any]:
         errors.append("board.pins.board_devices must be an array")
         board_devices = []
 
-    assignments: dict[int, list[dict[str, str]]] = {}
+    assignments: dict[int, list[dict[str, Any]]] = {}
     resolved_devices = []
+    used_buses: set[str] = set()
 
     for item in resolved_addons:
         addon = item["profile"]
@@ -403,6 +442,7 @@ def resolve_profile_set(spec_path: Path) -> dict[str, Any]:
                     )
                 else:
                     bus_cfg = bus_profiles[bus_name]
+                    used_buses.add(bus_name)
                     if not bus_cfg["enabled"]:
                         errors.append(
                             f"add-on {instance}.{signal_name}: references disabled bus {bus_name!r}"
@@ -540,6 +580,10 @@ def resolve_profile_set(spec_path: Path) -> dict[str, Any]:
             "runtime_state": "not-started",
             "quirks_reference": device.get("quirks_reference"),
         })
+
+    for bus_id, bus_cfg in bus_profiles.items():
+        if bus_cfg["enabled"] and bus_id not in used_buses:
+            warnings.append(f"target bus {bus_id!r} is enabled but no add-on signal references it")
 
     flash = memory.get("flash")
     if not isinstance(flash, dict):
