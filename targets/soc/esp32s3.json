@@ -9,21 +9,40 @@
   "status": "datasheet-backed-initial-profile; full TRM review pending",
   "capability_groups": [
     "gpio",
+    "gpio-matrix",
+    "rtc-gpio",
     "spi",
     "i2c",
+    "rtc-i2c",
     "uart",
     "i2s",
-    "usb",
-    "wifi",
-    "bluetooth-le",
-    "rmt",
-    "ledc",
-    "adc",
-    "touch",
-    "timers",
-    "dma",
+    "usb-serial-jtag",
+    "usb-otg-full-speed",
     "sdmmc",
-    "lcd-camera"
+    "twai-can2",
+    "lcd",
+    "dvp-camera",
+    "gdma",
+    "adc",
+    "touch-sensor",
+    "ledc",
+    "mcpwm",
+    "rmt",
+    "pulse-counter",
+    "general-purpose-timers",
+    "system-timer",
+    "watchdogs",
+    "temperature-sensor",
+    "ulp-risc-v",
+    "ulp-fsm",
+    "secure-boot",
+    "flash-encryption",
+    "sha",
+    "aes",
+    "rsa",
+    "rng",
+    "hmac",
+    "efuse"
   ],
   "constraints": {
     "gpio": {
@@ -37,12 +56,6 @@
           48
         ]
       ],
-      "not_bonded_ranges": [
-        [
-          22,
-          25
-        ]
-      ],
       "strap_pins": [
         0,
         3,
@@ -50,6 +63,10 @@
         46
       ],
       "usb_serial_jtag_default_pins": [
+        19,
+        20
+      ],
+      "usb_otg_phy_default_pins": [
         19,
         20
       ],
@@ -63,12 +80,6 @@
         43,
         44
       ],
-      "flash_psram_pin_policy": {
-        "description": "GPIOs allocated to in-package flash/PSRAM are not general-purpose free pins. Exact reservation depends on chip/module memory interface and must be resolved from module/SoC population.",
-        "status": "conditional-module-specific"
-      },
-      "notes": "GPIO muxing is flexible but not unrestricted. Pin routing, strapping, USB/JTAG/UART defaults and flash/PSRAM allocations must be checked before a pin is assigned.",
-      "pin_details_status": "partial-datasheet-derived",
       "spi0_flash_psram_caution_pins": [
         26,
         27,
@@ -85,55 +96,26 @@
         36,
         37
       ],
-      "pin_rule_sources": [
-        {
-          "id": "strapping-pins",
-          "pins": [
-            0,
-            3,
-            45,
-            46
-          ],
-          "severity": "warning",
-          "source": "ESP32-S3 Datasheet v2.2 section 3, pp.32-34"
-        },
-        {
-          "id": "usb-serial-jtag-default",
-          "pins": [
-            19,
-            20
-          ],
-          "severity": "conditional-conflict",
-          "source": "ESP32-S3 Datasheet v2.2 sections 2.3.4 and 2.3.5"
-        },
-        {
-          "id": "default-jtag",
-          "pins": [
-            39,
-            40,
-            41,
-            42
-          ],
-          "severity": "warning",
-          "source": "ESP32-S3 Datasheet v2.2 Table 2-4"
-        },
-        {
-          "id": "default-uart0",
-          "pins": [
-            43,
-            44
-          ],
-          "severity": "warning",
-          "source": "ESP32-S3 Datasheet v2.2 Table 2-4"
-        }
-      ]
+      "vdd_spi_domain_related_pins": [
+        33,
+        34,
+        35,
+        36,
+        37,
+        47,
+        48
+      ],
+      "vdd_spi_strap_gpio": 45,
+      "pin_details_status": "datasheet-and-trm-derived-subset; exact package/module memory routing still conditional"
     },
     "board_reserved_pins": [],
     "strict_mux_validation": "pending-complete-peripheral-pin-assignment-table"
   },
   "memory": {
     "internal_sram": {
-      "status": "manufacturer-datasheet-value-to-be-added-with-source-page"
+      "size_kb": 512,
+      "rtc_sram_kb": 16,
+      "source": "ESP32-S3 Datasheet v2.2, p.4"
     },
     "flash": {
       "external_or_module_dependent": true
@@ -144,62 +126,171 @@
   },
   "peripherals": {
     "spi": {
+      "memory_controllers": [
+        "SPI0",
+        "SPI1"
+      ],
+      "general_purpose_controllers": [
+        "SPI2",
+        "SPI3"
+      ],
       "instances": [
         "SPI2",
         "SPI3"
       ],
-      "status": "datasheet/TRM review required"
+      "status": "two-general-purpose-hosts; SPI0/1 assigned to flash/PSRAM"
     },
     "i2c": {
+      "count": 2,
       "instances": [
         "I2C0",
         "I2C1"
       ],
-      "status": "datasheet/TRM review required"
+      "status": "two I2C interfaces"
+    },
+    "rtc_i2c": {
+      "count": 1,
+      "status": "RTC-domain I2C peripheral"
     },
     "uart": {
-      "status": "instances and routing table pending TRM review"
+      "count": 3,
+      "instances": [
+        "UART0",
+        "UART1",
+        "UART2"
+      ],
+      "status": "three UART interfaces"
     },
     "i2s": {
+      "count": 2,
       "instances": [
         "I2S0",
         "I2S1"
       ],
-      "status": "NuttX research plus TRM review required"
+      "status": "two I2S interfaces"
     },
     "usb_serial_jtag": {
-      "status": "integrated fixed-function controller; GPIO19/20 with on-chip PHY"
+      "count": 1,
+      "default_pins": [
+        19,
+        20
+      ],
+      "status": "integrated controller"
     },
     "usb_otg": {
-      "status": "integrated full-speed OTG; PHY/pin routing must be selected explicitly"
-    },
-    "wifi": {
-      "status": "integrated radio"
-    },
-    "bluetooth_le": {
-      "status": "integrated radio"
+      "count": 1,
+      "phy": "full-speed",
+      "default_pins": [
+        19,
+        20
+      ],
+      "status": "integrated full-speed USB OTG"
     },
     "sdmmc": {
-      "status": "integrated host controller"
+      "count": 1,
+      "slots": 2,
+      "status": "SD/MMC host controller with two slots"
     },
-    "lcd_camera": {
-      "status": "integrated peripheral interface"
+    "twai": {
+      "count": 1,
+      "protocol": "ISO 11898-1 CAN 2.0",
+      "status": "single TWAI controller"
+    },
+    "lcd": {
+      "count": 1,
+      "status": "LCD peripheral interface"
+    },
+    "camera": {
+      "count": 1,
+      "interface": "8-bit to 16-bit DVP",
+      "status": "camera interface"
+    },
+    "gdma": {
+      "tx_channels": 5,
+      "rx_channels": 5,
+      "status": "general DMA controller"
+    },
+    "adc": {
+      "units": [
+        "ADC1",
+        "ADC2"
+      ],
+      "status": "digital ADC and RTC ADC blocks"
+    },
+    "touch_sensor": {
+      "count": 1,
+      "status": "touch sensor controller"
+    },
+    "ledc": {
+      "max_channels": 8,
+      "status": "LED PWM controller"
+    },
+    "mcpwm": {
+      "count": 2,
+      "status": "two motor control PWM units"
+    },
+    "rmt": {
+      "count": 1,
+      "status": "remote control peripheral"
+    },
+    "pulse_counter": {
+      "count": 1,
+      "status": "PCNT peripheral"
+    },
+    "timers": {
+      "status": "system timer and general-purpose timers"
+    },
+    "watchdogs": {
+      "status": "main system watchdog and RTC watchdog"
+    },
+    "temperature_sensor": {
+      "count": 1,
+      "status": "on-chip temperature sensor"
+    },
+    "ulp": {
+      "cores": [
+        "ULP-RISC-V",
+        "ULP-FSM"
+      ],
+      "status": "ultra-low-power coprocessors"
+    },
+    "security": {
+      "engines": [
+        "SHA",
+        "AES",
+        "RSA",
+        "RNG",
+        "HMAC",
+        "RSA_DS"
+      ],
+      "features": [
+        "secure-boot",
+        "flash-encryption",
+        "permission-control"
+      ]
     }
   },
   "evidence": [
     {
-      "subject": "GPIO restrictions, strapping pins and peripheral pin assignment",
-      "class": "manufacturer-documented",
-      "source": "Espressif ESP32-S3 Series Datasheet v2.0/v2.2, sections 2.3.4 and 2.3.5, pp. 24-27",
+      "subject": "GPIO count, bonding and routing architecture",
+      "class": "manufacturer-datasheet-and-technical-reference-manual",
+      "source": "ESP32-S3 Series Datasheet v2.2 pp.4, 20-27; ESP32-S3 TRM v1.8 Chapter 6 pp.472-482",
       "url": "https://documentation.espressif.com/esp32_s3_datasheet_en.pdf",
-      "status": "initial pin restrictions transcribed; full table validation pending"
+      "status": "GPIO ranges and matrix counts documented; full direct-route table not transcribed"
     },
     {
-      "subject": "USB Serial/JTAG controller and SD/MMC host",
-      "class": "manufacturer-documented",
-      "source": "Espressif ESP32-S3 Series Datasheet v2.0, section 4.2.1.8, p. 55",
-      "url": "https://www.espressif.com/sites/default/files/documentation/esp32-s3_datasheet_en.pdf",
-      "status": "capability noted; full interface constraints pending"
+      "subject": "peripheral inventory",
+      "class": "manufacturer-datasheet",
+      "source": "ESP32-S3 Series Datasheet v2.2 p.2 and p.4",
+      "url": "https://documentation.espressif.com/esp32_s3_datasheet_en.pdf",
+      "status": "functional block and major peripheral counts transcribed; detailed signal muxing remains separate"
+    },
+    {
+      "subject": "memory pin and voltage domain restrictions",
+      "class": "manufacturer-technical-reference-manual",
+      "source": "ESP32-S3 TRM v1.8 Chapter 6 sections 6.3 and 6.11; ESP32-S3 Datasheet v2.2 section 2.3",
+      "url": "https://documentation.espressif.com/esp32-s3_technical_reference_manual_en.pdf",
+      "status": "conditional pins and VDD_SPI-related pins noted; exact module pin map pending"
     },
     {
       "subject": "I2S controller examples and peripheral registration patterns",
@@ -207,5 +298,36 @@
       "source": "docs/research/esp32s3-i2s-nuttx.md",
       "status": "research-only"
     }
-  ]
+  ],
+  "gpio": {
+    "physical_count": 45,
+    "bonded_gpio_ranges": [
+      [
+        0,
+        21
+      ],
+      [
+        26,
+        48
+      ]
+    ],
+    "unbonded_gpio_range": [
+      22,
+      25
+    ],
+    "input_capable": true,
+    "output_capable": true,
+    "rtc_gpio_count": 22,
+    "matrix": {
+      "supported": true,
+      "peripheral_input_signals": 175,
+      "peripheral_output_signals": 184,
+      "default_policy": "gpio-matrix-when-no-direct-route-selected",
+      "notes": "GPIO matrix connects compatible peripheral inputs and outputs to GPIOs. It does not erase board reservations, memory pin restrictions, voltage-domain limits, or peripheral-specific signal constraints."
+    },
+    "io_mux": {
+      "direct_routes_available": true,
+      "notes": "Selected high-speed signals can bypass the GPIO matrix through direct IO MUX routes. Direct route validation requires a signal-to-pin mapping table; this profile does not yet contain the complete table."
+    }
+  }
 }
