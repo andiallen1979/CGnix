@@ -76,3 +76,10 @@ The ESP32-S3 profile now distinguishes the general GPIO Matrix from direct IO-MU
 GPIO48's YD onboard RGB entry carries a conditional VDD_SPI/VDD3P3_CPU voltage-domain warning. The actual domain on the physical YD module remains unverified; consult `CONTEXTS/QUIRKS/yd-esp32-23.md` before electrical changes.
 
 See `docs/research/esp32s3-gpio-routing.md` for the source-derived GPIO population, matrix counts, direct mux distinction and power-domain caveats.
+
+
+## Revision and optional-driver policy
+
+Every SoC, board and add-on profile has a `profile_revision`. Every composed target has its own `target.revision` and locks the exact SoC, board and add-on profile revisions it selects. The resolver rejects mismatches. SHA-256 hashes still identify the exact content; the revision number is the human-maintained compatibility marker.
+
+Optional add-on drivers may be included in an image even when the physical module is absent or disconnected. Use `present`, `connected`, `driver.build` and `driver.boot_enable` independently. Automatic initialization is only valid when the target declares the device present and connected.
