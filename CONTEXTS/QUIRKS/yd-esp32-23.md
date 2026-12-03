@@ -40,6 +40,11 @@ The upstream README reports that the onboard RGB LED did not work with ordinary 
 
 **Handling:** Do not assume the RGB LED is a plain GPIO LED. Confirm the exact GPIO and use the ESP-IDF RMT/LED-strip or supported addressable-LED driver appropriate to the installed ESP-IDF release. Verify on this board before marking as tested.
 
+**Additional SoC-level electrical caution:** ESP32-S3 TRM v1.8 Chapter 6, §6.10 identifies GPIO47 and GPIO48 among pins that may be powered by either VDD_SPI or VDD3P3_CPU. VDD_SPI selection is influenced by strapping GPIO45 and may also be affected by eFuse/register configuration. This does not establish which domain is selected on this YD-ESP32-23 unit. Confirm the exact module/board power configuration and LED input circuit before changing the GPIO48 drive mode, voltage assumptions or external loading.
+
+Source: Espressif ESP32-S3 Technical Reference Manual v1.8, Chapter 6, §6.10, p.482: https://documentation.espressif.com/esp32-s3_technical_reference_manual_en.pdf. CGNIX SoC routing notes: `docs/research/esp32s3-gpio-routing.md`.
+
+
 ## 5. 5V pin may not be 5V on every board
 
 **Status:** Third-party user report, explicitly unverified on our unit.
