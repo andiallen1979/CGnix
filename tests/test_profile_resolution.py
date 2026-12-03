@@ -245,5 +245,32 @@ class ProfileResolutionTests(unittest.TestCase):
             cgnix_profile._build_inputs(manifest)
 
 
+    def test_board_profile_does_not_reserve_external_display_gpio(self):
+        result = cgnix_profile.resolve_profile_set(self.targets / "yd-esp32-23-headless.profile.json")
+        self.assertEqual(result["hardware"]["pin_reservations"], [])
+        self.assertEqual(result["hardware"]["pin_assignments"], [])
+
+    def test_same_soc_controller_cannot_have_two_active_bus_configs(self):
+        spec = self.read_spec()
+        spec["target"]["buses"]["spi2-alt"] = {
+            "type": "spi",
+            "controller": "SPI2",
+            "enabled": True,
+            "clock_hz": 5_000_000,
+            "mode": 0
+        }
+        self.write_spec(spec)
+        with self.assertRaisesRegex(cgnix_profile.ProfileError, "enabled by both target buses"):
+            cgnix_profile.resolve_profile_set(self.spec_path)
+
+    def test_malformed_soc_pin_list_is_reported_cleanly(self):
+        soc_path = self.targets / "soc/esp32s3.json"
+        soc = json.loads(soc_path.read_text(encoding="utf-8"))
+        soc["constraints"]["gpio"]["strap_pins"] = ["45", 46]
+        soc_path.write_text(json.dumps(soc, indent=2) + "\n", encoding="utf-8")
+        with self.assertRaisesRegex(cgnix_profile.ProfileError, "strap_pins contains invalid GPIO"):
+            cgnix_profile.resolve_profile_set(self.spec_path)
+
+
 if __name__ == "__main__":
     unittest.main()
