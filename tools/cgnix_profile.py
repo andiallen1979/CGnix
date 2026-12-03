@@ -420,6 +420,7 @@ def resolve_profile_set(spec_path: Path) -> dict[str, Any]:
                     f"GPIO{gpio} is reserved by board profile for {', '.join(reservations)}; "
                     f"add-on {instance}.{signal_name} cannot claim it"
                 )
+            signal_role = str(spec_signal.get("role", ""))
             assignments.setdefault(gpio, []).append({
                 "owner": f"{instance}.{signal_name}",
                 "signal_alias": signal_alias,
@@ -429,6 +430,9 @@ def resolve_profile_set(spec_path: Path) -> dict[str, Any]:
                     if isinstance(connection.get("bus"), str) and connection["bus"] in bus_profiles
                     else ""
                 ),
+                "shareable": signal_role in {
+                    "spi-clock", "spi-data", "i2c-clock", "i2c-data"
+                },
             })
             if gpio in strap_pins:
                 warnings.append(
@@ -480,8 +484,16 @@ def resolve_profile_set(spec_path: Path) -> dict[str, Any]:
         if len(owners) > 1:
             # Shared SPI clock/data lines are legal only when the same bus and
             # same logical signal are explicitly identified by the connection.
-            bus_keys = {(owner["bus"], owner["signal_alias"].split(".")[-1]) for owner in owners}
-            if "" in {key[0] for key in bus_keys} or len(bus_keys) != 1:
+            bus_keys = {
+                (owner["bus"], owner["bus_type"], owner["signal_alias"].split(".")[-1])
+                for owner in owners
+            }
+            may_share = (
+                all(owner.get("shareable", False) for owner in owners)
+                and "" not in {owner["bus"] for owner in owners}
+                and len(bus_keys) == 1
+            )
+            if not may_share:
                 errors.append(
                     f"GPIO{gpio} has conflicting assignments: " + ", ".join(owner["owner"] for owner in owners)
                 )
@@ -661,7 +673,7 @@ def resolve_profile_set(spec_path: Path) -> dict[str, Any]:
             "board_integrated_devices": resolved_board_devices,
             "usb_connectors": usb_connectors,
             "buses": [
-                {key: value for key, value in bus_cfg.items() if key != "configuration_source"}
+                dict(bus_cfg)
                 for _, bus_cfg in sorted(bus_profiles.items())
             ],
             "build_features": features,
