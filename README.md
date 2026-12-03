@@ -82,13 +82,14 @@ Read `docs/architecture/hardware-target-specification.md` before adding or chang
 
 ## Hardware profiles and runtime truth
 
-The hardware model is being split into composable profiles:
+The hardware model uses three composable profile layers:
 - `targets/soc/` — silicon capabilities and hard restrictions;
-- `targets/boards/` — board/clone wiring, connectors, jumpers, power and quirks;
-- `targets/modules/` — reusable fitted peripheral/module facts;
-- `targets/*.json` — composed build targets and explicit build selections.
+- `targets/boards/` — exact board/clone wiring, connectors, jumpers, power and quirks;
+- `targets/addons/` — attached modules, daughterboards and expansion hardware.
 
-The first profile drafts cover the ESP32-S3 SoC, the YD-ESP32-23 board variant, and the GMT020-02-8P display. These are profile data drafts, not yet a completed profile resolver or authoritative electrical validator. In particular, the ESP32-S3 per-pin mux/restriction table still needs to be sourced from the exact Espressif documentation before strict pin validation can be claimed.
+A composed build target selects one SoC profile, one board profile and zero or more add-ons. It is the build selection, not a fourth hardware layer. Board-integrated components such as the YD RGB LED and CH343P USB-UART bridge stay in the board profile.
+
+The initial catalog contains drafts for the ESP32-S3 SoC, YD-ESP32-23 board variant and GMT020-02-8P display add-on. `targets/yd-esp32-23.profile.json` demonstrates the composed profile form; the existing `targets/yd-esp32-23.json` remains the legacy generator input until the resolver is complete. These are profile data drafts, not yet a completed profile resolver or authoritative electrical validator. In particular, the ESP32-S3 per-pin mux/restriction table still needs to be sourced from the exact Espressif documentation before strict pin validation can be claimed.
 
 The intended build output includes an immutable, machine-readable **hardware truth sheet** embedded in the firmware and a human-readable report. It records the exact selected SoC/board/module profile revisions, composed pin and bus map, compiled drivers, boot policy, provenance, quirks and build identity. The running OS reads that manifest as its hardware/build truth and maintains a separate runtime-state overlay for initialization results and permitted device discovery. Runtime probing does not choose or rewrite the build target.
 
@@ -119,3 +120,6 @@ Before hardware-related changes, read `CONTEXTS/README.md`, every part fact shee
 ## Scope and validation
 
 The source preserves the supplied project configuration and existing tested display pin assignments. Compile validation should be performed with ESP-IDF 6.1.1 before changing the known-good baseline. New OS layers are to be added incrementally and validated on the target; this README does not claim those future layers are already implemented.
+
+
+See `docs/research/hardware-description-models.md` for the design ideas extracted from Linux Device Tree, Zephyr shields/Devicetree, NuttX board support and ESP-IDF Kconfig. CGNIX borrows the separation of concerns and generated hardware-description approach, not their driver implementations or configuration formats.
