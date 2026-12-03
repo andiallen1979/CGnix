@@ -55,8 +55,10 @@
         "type": "addressable_rgb_led",
         "gpio": 48,
         "driver": "addressable-led/rmt-or-supported-neopixel-compatible",
-        "evidence_status": "upstream-board-source-reported; not verified on CGNIX unit",
-        "quirks_reference": "CONTEXTS/QUIRKS/yd-esp32-23.md#4-rgb-led-requires-addressable-led-signaling"
+        "evidence_status": "upstream-board-source-reported; not verified on CGNIX unit; voltage domain unverified",
+        "quirks_reference": "CONTEXTS/QUIRKS/yd-esp32-23.md#4-rgb-led-requires-addressable-led-signaling",
+        "voltage_domain": "ESP32-S3 GPIO48 may be VDD_SPI or VDD3P3_CPU powered; actual YD board/module state not established",
+        "voltage_domain_evidence": "docs/research/esp32s3-gpio-routing.md; ESP32-S3 TRM v1.8 Chapter 6 section 6.10"
       }
     ],
     "notes": "External add-on GPIO mappings belong to the composed target and are not fixed board reservations. Board-integrated device pins are recorded separately under board_devices."
