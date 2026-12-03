@@ -74,12 +74,18 @@ case "$command_name" in
     ;;
   configure)
     parse_spec "$@"; need python3
-    python3 "$TARGET_TOOL" configure --spec "$TARGET_SPEC"
-    ;;
-  build)
-    parse_spec "$@"; need python3
-    python3 "$TARGET_TOOL" configure --spec "$TARGET_SPEC"
     [ -d "$IDF_DIR/.git" ] || setup
+    load_idf; cd "$ROOT"
+    idf_target=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["target"]["soc"]["idf_target"])' "$TARGET_SPEC")
+    mkdir -p "$ROOT/.cgnix"
+    previous_target=$(cat "$ROOT/.cgnix/last-idf-target" 2>/dev/null || true)
+    if [ "$previous_target" != "$idf_target" ]; then
+        idf.py set-target "$idf_target"
+        printf "%s\n" "$idf_target" > "$ROOT/.cgnix/last-idf-target"
+    fi
+    python3 "$TARGET_TOOL" configure --spec "$TARGET_SPEC"
+    idf.py reconfigure
+    idf.py build
     load_idf; cd "$ROOT"
     idf_target=$(cat "$ROOT/build/generated/idf-target.txt")
     idf.py set-target "$idf_target"
