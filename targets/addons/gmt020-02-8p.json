@@ -25,7 +25,16 @@
       "spi-4wire",
       "8bit-parallel"
     ],
-    "selected_interface": "spi-4wire"
+    "selected_interface": "spi-4wire",
+    "display": {
+      "width": 240,
+      "height": 320,
+      "rotation": 0,
+      "pixel_format": "rgb565",
+      "color_inversion": true,
+      "rgb_order": "rgb",
+      "dma_stripe_lines": 40
+    }
   },
   "requirements": {
     "signals": [
