@@ -211,7 +211,7 @@ class ProfileResolutionTests(unittest.TestCase):
     def test_profile_configure_generates_sdkconfig_and_board_header(self):
         manifest = cgnix_profile.resolve_profile_set(self.spec_path)
         outdir = Path(self.tmp.name) / "generated"
-        record = cgnix_profile.configure_profile_set(manifest, outdir)
+        record = cgnix_profile.configure_profile_set(manifest, outdir, Path(self.tmp.name) / "resolved")
         sdk = (outdir / "sdkconfig.defaults.generated").read_text(encoding="utf-8")
         header = (outdir / "cgnix_board_config.h").read_text(encoding="utf-8")
         self.assertEqual(record["status"], "generated-build-inputs-not-compiled")
@@ -229,7 +229,7 @@ class ProfileResolutionTests(unittest.TestCase):
         headless = self.targets / "yd-esp32-23-headless.profile.json"
         manifest = cgnix_profile.resolve_profile_set(headless)
         outdir = Path(self.tmp.name) / "headless-generated"
-        record = cgnix_profile.configure_profile_set(manifest, outdir)
+        record = cgnix_profile.configure_profile_set(manifest, outdir, Path(self.tmp.name) / "resolved-headless")
         sdk = (outdir / "sdkconfig.defaults.generated").read_text(encoding="utf-8")
         self.assertIsNone(record["display"])
         self.assertIn("CONFIG_CGNIX_DISPLAY_BUILD=n", sdk)
