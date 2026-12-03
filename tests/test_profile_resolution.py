@@ -295,5 +295,35 @@ class ProfileResolutionTests(unittest.TestCase):
             cgnix_profile.resolve_profile_set(self.spec_path)
 
 
+    def test_profile_configure_generates_build_inputs_and_removes_stale_truth_header(self):
+        result = cgnix_profile.resolve_profile_set(self.spec_path)
+        outdir = Path(self.tmp.name) / "generated"
+        outdir.mkdir()
+        stale_header = outdir / "cgnix_hardware_truth.h"
+        stale_header.write_text("stale target header", encoding="utf-8")
+        resolution_dir = Path(self.tmp.name) / "resolved"
+        record = cgnix_profile.configure_profile_set(result, outdir, resolution_dir)
+        self.assertEqual(record["status"], "generated-build-inputs-not-compiled")
+        self.assertFalse(stale_header.exists())
+        sdkconfig = (outdir / "sdkconfig.defaults.generated").read_text(encoding="utf-8")
+        self.assertIn("CONFIG_SPIRAM=y", sdkconfig)
+        self.assertIn("CONFIG_CGNIX_DISPLAY_BUILD=y", sdkconfig)
+        self.assertTrue((resolution_dir / "cgnix-hardware-truth.json").is_file())
+
+    def test_profile_configure_keeps_physical_psram_when_image_support_is_off(self):
+        spec = self.read_spec()
+        spec["target"]["memory"]["psram"]["build_enable"] = False
+        self.write_spec(spec)
+        result = cgnix_profile.resolve_profile_set(self.spec_path)
+        outdir = Path(self.tmp.name) / "generated"
+        resolution_dir = Path(self.tmp.name) / "resolved"
+        record = cgnix_profile.configure_profile_set(result, outdir, resolution_dir)
+        sdkconfig = (outdir / "sdkconfig.defaults.generated").read_text(encoding="utf-8")
+        self.assertNotIn("CONFIG_SPIRAM=y", sdkconfig)
+        self.assertIn("PSRAM is physically present but support is disabled", sdkconfig)
+        self.assertTrue(record["memory_build_selection"]["psram_physical_present"])
+        self.assertFalse(record["memory_build_selection"]["psram_build_enable"])
+
+
 if __name__ == "__main__":
     unittest.main()
