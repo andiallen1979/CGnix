@@ -14,14 +14,19 @@
         "id": "usb_uart",
         "connector": "USB-C",
         "controller": "CH343P",
-        "role": ["usb-to-uart"],
+        "role": [
+          "usb-to-uart"
+        ],
         "evidence": "CONTEXTS/parts/yd-esp32-23.md"
       },
       {
         "id": "usb_native",
         "connector": "USB-C",
         "controller": "ESP32-S3 native USB",
-        "role": ["native-usb", "usb-serial-jtag-capable"],
+        "role": [
+          "native-usb",
+          "usb-serial-jtag-capable"
+        ],
         "evidence": "CONTEXTS/parts/yd-esp32-23.md"
       }
     ],
@@ -43,13 +48,7 @@
     }
   },
   "pins": {
-    "reservations": [
-      {"gpio": 9, "signal": "display.dc", "status": "used-by-current-tested-project-baseline"},
-      {"gpio": 10, "signal": "display.cs", "status": "used-by-current-tested-project-baseline"},
-      {"gpio": 11, "signal": "display.mosi", "status": "used-by-current-tested-project-baseline"},
-      {"gpio": 12, "signal": "display.sclk", "status": "used-by-current-tested-project-baseline"},
-      {"gpio": 14, "signal": "display.reset", "status": "used-by-current-tested-project-baseline"}
-    ],
+    "reservations": [],
     "board_devices": [
       {
         "id": "onboard_rgb",
@@ -59,7 +58,8 @@
         "evidence_status": "upstream-board-source-reported; not verified on CGNIX unit",
         "quirks_reference": "CONTEXTS/QUIRKS/yd-esp32-23.md#4-rgb-led-requires-addressable-led-signaling"
       }
-    ]
+    ],
+    "notes": "External add-on GPIO mappings belong to the composed target and are not fixed board reservations. Board-integrated device pins are recorded separately under board_devices."
   },
   "power": {
     "five_volt_pin": {
