@@ -30,8 +30,8 @@ def load_spec(path):
             fail(f"target is missing {key}")
     if not re.fullmatch(r"[a-z0-9][a-z0-9_-]*", target["id"]):
         fail("target.id must contain lowercase letters, digits, '_' or '-'")
-    if target["soc"].get("idf_target") not in ("esp32", "esp32s2", "esp32s3", "esp32c3", "esp32c6", "esp32h2", "esp32p4"):
-        fail("unsupported ESP-IDF target in target.soc.idf_target")
+    if target["soc"].get("idf_target") not in ("esp32s3",):
+        fail("revision 1 currently supports only ESP-IDF target esp32s3")
     return spec, hashlib.sha256(raw).hexdigest()
 
 def validate(spec):
