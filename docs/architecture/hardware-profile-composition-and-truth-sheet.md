@@ -35,7 +35,7 @@ Example: `targets/boards/yd-esp32-23.json`
 Describes the PCB design and its known variants:
 - manufacturer, model, PCB revision and module population;
 - USB connectors and their controllers;
-- fixed wiring and reserved GPIO assignments;
+- fixed wiring and genuinely board-owned/reserved GPIO assignments;
 - solder jumpers, straps, power paths and connector routing;
 - regulators, voltage domains, reset circuits and boot circuitry;
 - onboard LEDs, buttons, sensors, displays and other populated devices;
@@ -60,7 +60,7 @@ This layer can be reused on different boards, but its actual pin mapping belongs
 
 ### Composed build target (selection, not a fourth hardware layer)
 
-Example: `targets/yd-esp32-23.json`
+Example: `targets/yd-esp32-23.profile.json`
 
 Selects exact profile revisions and records target-specific integration:
 - SoC profile reference;
@@ -82,7 +82,7 @@ Composition is explicit and deterministic:
 4. The composed target binds add-on signals to board connectors/nets and SoC resources, declares bus instances/configuration once, and then selects build options.
 5. Explicit overrides are allowed only with a recorded reason, evidence and provenance.
 
-A lower layer cannot weaken a higher layer's hard silicon restrictions. A board cannot make an input-only or reserved SoC pin output-capable. A module cannot silently claim a GPIO already reserved by the board. Duplicate exclusive pin assignments, incompatible voltage domains and unsupported routes must fail validation.
+A lower layer cannot weaken a higher layer's hard silicon restrictions. A board cannot make an input-only or reserved SoC pin output-capable. An add-on cannot silently claim a GPIO already reserved by the board. External add-on pin assignments belong in the composed target; they must not be mislabeled as fixed board reservations. Duplicate exclusive pin assignments, incompatible voltage domains and unsupported routes must fail validation.
 
 If two profiles conflict or the evidence is insufficient, configuration fails with a specific diagnostic. The generator must not choose whichever value happens to be encountered last.
 
@@ -93,7 +93,7 @@ Every hardware fact that affects configuration or safety carries:
 - evidence class: manufacturer documented, schematic documented, observed, measured, tested, or reported/unverified;
 - source URL or repository path;
 - document revision/date and page/section where applicable;
-- applicable board/module revision;
+- applicable board/add-on revision;
 - verification status and notes.
 
 Do not promote a reported upstream quirk into a verified fact about every clone. Preserve the difference between a chip capability, an upstream reference-board implementation and the physical board in hand.
@@ -121,7 +121,7 @@ The compiled representation must be accessible through the CGNIX platform API at
 - buses and peripheral instances;
 - peripherals declared present, drivers included, and startup policy;
 - feature/component inclusion and relevant build-time settings;
-- board/module quirks and evidence references;
+- board/add-on quirks and evidence references;
 - unresolved warnings and validation results;
 - firmware/build identity and reproducibility inputs.
 
@@ -316,3 +316,16 @@ For the current display target, `spi2` resolves to SoC controller `SPI2`, enable
 Chip-select, data/command, reset, power and other device-specific signals remain in the add-on connection map. A bus controller declaration does not imply every device on it has been detected or initialized.
 
 This first pass does not yet model complete physical bus nets, all possible shared-bus electrical constraints, chip-select polarity/timing for every device, or the full GPIO-matrix route table. Shared bus signal assignments and connector wiring remain an area for further refinement.
+
+
+## 16. Board-owned pins versus add-on pin assignments
+
+A board profile's pin reservations describe signals that are fixed or unavailable because of the board itself: onboard devices, boot circuitry, fixed USB routing, power-control circuitry, or documented board-level constraints.
+
+A pin used by an optional external display, sensor or other add-on is **not** a permanent board reservation. Its ownership comes from the selected add-on instance's connection map in the composed target. This means:
+- a display-enabled target claims the display's GPIO assignments;
+- a headless target does not claim those pins merely because the board could accept the display;
+- other add-ons may use those GPIOs in a different composed target, subject to SoC and board constraints;
+- conflicts between two selected add-ons are detected from their combined assignments.
+
+This distinction is reflected in the YD-ESP32-23 profile: its current GMT020-02-8P pin use is declared by the display add-on instance, while the board profile retains only board-integrated devices such as the GPIO48 RGB LED.
