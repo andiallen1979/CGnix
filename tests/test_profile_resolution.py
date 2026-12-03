@@ -127,5 +127,45 @@ class ProfileResolutionTests(unittest.TestCase):
         self.assertIn("not the final firmware build truth sheet", report)
 
 
+    def test_configured_bus_is_exported_to_manifest(self):
+        result = cgnix_profile.resolve_profile_set(self.spec_path)
+        bus = result["hardware"]["buses"][0]
+        self.assertEqual(bus["id"], "spi2")
+        self.assertEqual(bus["controller"], "SPI2")
+        self.assertEqual(bus["clock_hz"], 10_000_000)
+        self.assertEqual(bus["mode"], 0)
+
+    def test_bus_reference_must_be_declared(self):
+        spec = self.read_spec()
+        del spec["target"]["buses"]["spi2"]
+        self.write_spec(spec)
+        with self.assertRaisesRegex(cgnix_profile.ProfileError, "not declared in target.buses"):
+            cgnix_profile.resolve_profile_set(self.spec_path)
+
+    def test_bus_controller_must_exist_on_selected_soc(self):
+        spec = self.read_spec()
+        spec["target"]["buses"]["spi2"]["controller"] = "SPI9"
+        self.write_spec(spec)
+        with self.assertRaisesRegex(cgnix_profile.ProfileError, "controller 'SPI9' is not available"):
+            cgnix_profile.resolve_profile_set(self.spec_path)
+
+    def test_spi_mode_must_be_supported(self):
+        spec = self.read_spec()
+        spec["target"]["buses"]["spi2"]["mode"] = 4
+        self.write_spec(spec)
+        with self.assertRaisesRegex(cgnix_profile.ProfileError, "mode must be an integer from 0 through 3"):
+            cgnix_profile.resolve_profile_set(self.spec_path)
+
+    def test_bus_type_must_match_addon_signal_interface(self):
+        spec = self.read_spec()
+        spec["target"]["buses"]["spi2"]["type"] = "i2c"
+        spec["target"]["buses"]["spi2"]["controller"] = "I2C0"
+        spec["target"]["buses"]["spi2"].pop("mode")
+        spec["target"]["buses"]["spi2"]["clock_hz"] = 400_000
+        self.write_spec(spec)
+        with self.assertRaisesRegex(cgnix_profile.ProfileError, "requires spi bus, not 'i2c'"):
+            cgnix_profile.resolve_profile_set(self.spec_path)
+
+
 if __name__ == "__main__":
     unittest.main()
